@@ -145,10 +145,13 @@ def diff(old, new):
 def sb(method, path, **kw):
     headers = {
         "apikey": SUPABASE_KEY,
-        "Authorization": f"Bearer {SUPABASE_KEY}",
         "Content-Type": "application/json",
         "Prefer": "return=minimal",
     }
+    if not SUPABASE_KEY.startswith("sb_"):
+        # Legacy JWT service_role key also wants the Authorization header.
+        # New sb_secret_ keys go only in the apikey header.
+        headers["Authorization"] = f"Bearer {SUPABASE_KEY}"
     r = requests.request(method, f"{SUPABASE_URL}/rest/v1/{path}", headers=headers, timeout=30, **kw)
     if r.status_code >= 400:
         raise RuntimeError(f"Supabase {method} {path}: {r.status_code} {r.text[:300]}")
