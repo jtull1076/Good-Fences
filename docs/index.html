@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fayetteville Property Watch</title>
+<meta name="theme-color" content="#1f4e3d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #fff; --ink: #1d2320; --muted: #66706b;
+    --line: #e2e0da; --accent: #1f4e3d; --accent-ink: #fff; --warn: #a2471c;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141716; --card: #1d2120; --ink: #e9ece9; --muted: #9aa39e;
+            --line: #2d3330; --accent: #6fbf9a; --accent-ink: #0d1a14; --warn: #e48a5c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); }
+  header { padding: 14px 16px calc(10px) ; padding-top: max(14px, env(safe-area-inset-top));
+           display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: -0.01em; }
+  h2 { font-size: 15px; margin: 0 0 8px; color: var(--muted); font-weight: 600;
+       text-transform: uppercase; letter-spacing: .04em; }
+  main { max-width: 720px; margin: 0 auto; padding: 0 12px 40px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+          padding: 14px; margin-bottom: 12px; }
+  input[type=email], input[type=search] {
+    width: 100%; font: inherit; padding: 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 11px 14px; cursor: pointer;
+           background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); font-weight: 500; }
+  button.small { padding: 6px 10px; font-size: 14px; }
+  button:disabled { opacity: .5; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .err { color: var(--warn); font-size: 14px; }
+  #map { height: 46vh; min-height: 280px; border-radius: var(--radius); border: 1px solid var(--line);
+         margin-bottom: 12px; z-index: 0; }
+  .search-wrap { position: relative; margin-bottom: 12px; }
+  #suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 1000; margin-top: 4px;
+             background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+             overflow: hidden; display: none; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+  #suggest div { padding: 11px 12px; border-top: 1px solid var(--line); cursor: pointer; }
+  #suggest div:first-child { border-top: 0; }
+  #suggest div:hover, #suggest div.active { background: var(--bg); }
+  ul.list { list-style: none; margin: 0; padding: 0; }
+  ul.list li { padding: 12px 0; border-top: 1px solid var(--line); }
+  ul.list li:first-child { border-top: 0; padding-top: 2px; }
+  .addr { font-weight: 600; }
+  details summary { cursor: pointer; color: var(--accent); font-size: 14px; margin-top: 4px; }
+  pre { white-space: pre-wrap; font: 12.5px/1.4 ui-monospace, Menlo, monospace; background: var(--bg);
+        padding: 8px; border-radius: 8px; margin: 6px 0 0; }
+  .badge { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 99px;
+           background: var(--bg); border: 1px solid var(--line); color: var(--muted); margin-left: 6px; }
+  .badge.new { color: var(--warn); border-color: var(--warn); }
+  label.toggle { display: flex; gap: 10px; align-items: center; font-size: 15px; }
+  .leaflet-popup-content { font: 14px/1.4 -apple-system, sans-serif; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Fayetteville Property Watch</h1>
+  <button id="signout" class="ghost small hidden">Sign out</button>
+</header>
+
+<main>
+  <!-- Signed out -->
+  <section id="signin" class="card hidden">
+    <h2>Sign in</h2>
+    <p class="muted" style="margin-top:0">Get an email when permits, plan reviews, code cases or inspections
+      change on addresses you choose. Enter your email and we'll send a sign-in link.</p>
+    <form id="signin-form" class="row">
+      <input type="email" id="email" placeholder="you@example.com" required autocomplete="email">
+      <button type="submit">Send link</button>
+    </form>
+    <p id="signin-msg" class="muted"></p>
+  </section>
+
+  <!-- Signed in -->
+  <section id="app" class="hidden">
+    <div class="search-wrap">
+      <input type="search" id="q" placeholder="Search an address, or tap the map" autocomplete="off">
+      <div id="suggest"></div>
+    </div>
+    <div id="map"></div>
+    <p id="app-msg" class="muted" style="margin:-4px 2px 12px"></p>
+
+    <div class="card">
+      <h2>Your addresses</h2>
+      <ul id="mylist" class="list"></ul>
+      <p id="empty" class="muted hidden" style="margin:0">None yet. Search above or tap a house on the map.</p>
+    </div>
+
+    <div class="card">
+      <label class="toggle"><input type="checkbox" id="digest"> Monthly summary email (even when nothing changed)</label>
+      <p class="muted" style="margin:8px 0 0">The portal is checked once each morning. You'll get one email
+        per day at most, only when something changed.</p>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const CFG = window.WATCH_CONFIG;
+const LAYER = "https://maps.fayetteville-ar.gov/server/rest/services/EnerGov/CSS2/MapServer/0/query";
+const sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+
+let map, watchedLayer, pickMarker;
+let myRows = [];
+
+// ---------------------------------------------------------------- auth
+$("signin-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const email = $("email").value.trim().toLowerCase();
+  const btn = e.submitter; btn.disabled = true;
+  $("signin-msg").className = "muted"; $("signin-msg").textContent = "Sending…";
+  const { error } = await sb.auth.signInWithOtp({
+    email, options: { emailRedirectTo: location.origin + location.pathname }
+  });
+  btn.disabled = false;
+  if (error) {
+    $("signin-msg").className = "err";
+    $("signin-msg").textContent = /database error|invite/i.test(error.message)
+      ? "That email isn't on the invite list. Ask whoever runs this to add you."
+      : error.message;
+  } else {
+    $("signin-msg").textContent = "Check your email for a sign-in link. Open it on this device.";
+  }
+});
+
+$("signout").onclick = async () => { await sb.auth.signOut(); };
+
+sb.auth.onAuthStateChange((_evt, session) => render(session));
+sb.auth.getSession().then(({ data }) => render(data.session));
+
+let rendered = null;
+function render(session) {
+  const signedIn = !!session;
+  if (rendered === signedIn) return;
+  rendered = signedIn;
+  $("signin").classList.toggle("hidden", signedIn);
+  $("app").classList.toggle("hidden", !signedIn);
+  $("signout").classList.toggle("hidden", !signedIn);
+  if (signedIn) { initMap(); loadMine(); loadProfile(); }
+}
+
+// ---------------------------------------------------------------- map
+function initMap() {
+  if (map) { setTimeout(() => map.invalidateSize(), 50); return; }
+  map = L.map("map", { zoomControl: true }).setView([36.0626, -94.1574], 13);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"
+  }).addTo(map);
+  watchedLayer = L.layerGroup().addTo(map);
+  map.on("click", e => pickNear(e.latlng));
+}
+
+async function queryLayer(params) {
+  const url = LAYER + "?" + new URLSearchParams({
+    outFields: "FULLADD,UNIT_NUM,ADR_CITY", returnGeometry: "true", outSR: "4326", f: "json", ...params
+  });
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("City map server returned " + r.status);
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.message || "City map server error");
+  return (j.features || []).map(f => ({
+    address: f.attributes.FULLADD, unit: f.attributes.UNIT_NUM,
+    lat: f.geometry?.y, lng: f.geometry?.x
+  })).filter(a => a.address);
+}
+
+async function pickNear(latlng) {
+  msg("Looking up address…");
+  try {
+    const hits = await queryLayer({
+      geometry: `${latlng.lng},${latlng.lat}`, geometryType: "esriGeometryPoint", inSR: "4326",
+      spatialRel: "esriSpatialRelIntersects", distance: "40", units: "esriSRUnit_Meter"
+    });
+    if (!hits.length) { msg("No address found there. Try tapping closer to a building."); return; }
+    hits.sort((a, b) => map.distance(latlng, [a.lat, a.lng]) - map.distance(latlng, [b.lat, b.lng]));
+    showPick(hits[0]);
+    msg("");
+  } catch (err) { msg(err.message, true); }
+}
+
+function showPick(a) {
+  if (pickMarker) map.removeLayer(pickMarker);
+  const already = myRows.some(r => r.address === a.address.toUpperCase());
+  const html = document.createElement("div");
+  html.innerHTML = `<div class="addr">${esc(a.address)}</div>`;
+  const b = document.createElement("button");
+  b.className = "small"; b.style.marginTop = "8px";
+  b.textContent = already ? "Already watching" : "Watch this address";
+  b.disabled = already;
+  b.onclick = () => watch(a, b);
+  html.appendChild(b);
+  pickMarker = L.marker([a.lat, a.lng]).addTo(map).bindPopup(html).openPopup();
+  map.setView([a.lat, a.lng], Math.max(map.getZoom(), 17));
+}
+
+// ---------------------------------------------------------------- search
+let searchTimer, suggestions = [];
+$("q").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  const q = $("q").value.trim();
+  if (q.length < 3) { hideSuggest(); return; }
+  searchTimer = setTimeout(() => search(q), 250);
+});
+$("q").addEventListener("keydown", e => {
+  if (e.key === "Enter" && suggestions[0]) { e.preventDefault(); choose(0); }
+  if (e.key === "Escape") hideSuggest();
+});
+document.addEventListener("click", e => { if (!e.target.closest(".search-wrap")) hideSuggest(); });
+
+async function search(q) {
+  const safe = q.toUpperCase().replace(/'/g, "''").replace(/\s+/g, " ");
+  try {
+    suggestions = await queryLayer({
+      where: `UPPER(FULLADD) LIKE '${safe}%'`, orderByFields: "FULLADD", resultRecordCount: "8"
+    });
+  } catch (err) { msg(err.message, true); return; }
+  const box = $("suggest");
+  box.innerHTML = "";
+  if (!suggestions.length) {
+    box.innerHTML = `<div class="muted">No matching city address</div>`;
+  } else {
+    suggestions.forEach((s, i) => {
+      const d = document.createElement("div");
+      d.textContent = s.address + (s.unit && !s.address.includes(s.unit) ? ` #${s.unit}` : "");
+      d.onclick = () => choose(i);
+      box.appendChild(d);
+    });
+  }
+  box.style.display = "block";
+}
+function choose(i) { const s = suggestions[i]; hideSuggest(); $("q").value = s.address; showPick(s); }
+function hideSuggest() { $("suggest").style.display = "none"; }
+
+// ---------------------------------------------------------------- data
+async function watch(a, btn) {
+  btn.disabled = true; btn.textContent = "Adding…";
+  const { error } = await sb.rpc("watch_address", { p_address: a.address, p_lat: a.lat, p_lng: a.lng });
+  if (error) { btn.disabled = false; btn.textContent = "Watch this address"; msg(error.message, true); return; }
+  btn.textContent = "Watching ✓";
+  msg("Added. The first check happens tomorrow morning; after that you'll be emailed about changes.");
+  loadMine();
+}
+
+async function unwatch(id, address) {
+  if (!confirm(`Stop watching ${address}?`)) return;
+  const { error } = await sb.rpc("unwatch_address", { p_address_id: id });
+  if (error) { msg(error.message, true); return; }
+  loadMine();
+}
+
+async function loadMine() {
+  const { data, error } = await sb.from("watched_addresses")
+    .select("id,address,lat,lng,record_count,last_checked_at,last_changed_at,change_log(changed_at,summary)")
+    .order("address")
+    .order("changed_at", { referencedTable: "change_log", ascending: false })
+    .limit(5, { referencedTable: "change_log" });
+  if (error) { msg(error.message, true); return; }
+  myRows = data;
+  const ul = $("mylist"); ul.innerHTML = "";
+  watchedLayer.clearLayers();
+  $("empty").classList.toggle("hidden", data.length > 0);
+  const weekAgo = Date.now() - 7 * 864e5;
+
+  for (const r of data) {
+    const li = document.createElement("li");
+    const recent = r.last_changed_at && new Date(r.last_changed_at) > weekAgo;
+    const status = r.last_checked_at
+      ? `${r.record_count ?? 0} record(s) · checked ${fmt(r.last_checked_at)}` +
+        (r.last_changed_at ? ` · last change ${fmt(r.last_changed_at)}` : " · no changes yet")
+      : "Waiting for first check (runs each morning)";
+    li.innerHTML = `
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div><span class="addr">${esc(r.address)}</span>${recent ? '<span class="badge new">changed</span>' : ""}
+          <div class="muted">${status}</div></div>
+        <button class="ghost small">Remove</button>
+      </div>`;
+    li.querySelector("button").onclick = () => unwatch(r.id, r.address);
+    if (r.change_log?.length) {
+      const d = document.createElement("details");
+      d.innerHTML = `<summary>Recent changes</summary>` + r.change_log.map(c =>
+        `<div class="muted" style="margin-top:8px">${fmt(c.changed_at)}</div><pre>${esc(c.summary)}</pre>`).join("");
+      li.appendChild(d);
+    }
+    li.querySelector(".addr").style.cursor = "pointer";
+    li.querySelector(".addr").onclick = () => r.lat && map.setView([r.lat, r.lng], 17);
+    ul.appendChild(li);
+    if (r.lat && r.lng) {
+      L.circleMarker([r.lat, r.lng], { radius: 7, color: "#1f4e3d", fillColor: "#6fbf9a", fillOpacity: .9, weight: 2 })
+        .bindTooltip(r.address).addTo(watchedLayer);
+    }
+  }
+}
+
+async function loadProfile() {
+  const { data } = await sb.from("profiles").select("monthly_digest").maybeSingle();
+  $("digest").checked = data ? data.monthly_digest : true;
+}
+$("digest").addEventListener("change", async e => {
+  const { data: { user } } = await sb.auth.getUser();
+  const { error } = await sb.from("profiles").update({ monthly_digest: e.target.checked }).eq("id", user.id);
+  if (error) { msg(error.message, true); e.target.checked = !e.target.checked; }
+});
+
+// ---------------------------------------------------------------- helpers
+function msg(text, isErr) { const m = $("app-msg"); m.textContent = text; m.className = isErr ? "err" : "muted"; }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
+function fmt(iso) { return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
+</script>
+</body>
+</html>
