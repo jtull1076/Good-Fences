@@ -82,9 +82,22 @@ def fetch_records(address):
     records, page = [], 1
     while True:
         body["PageNumber"] = page
-        r = requests.post(SEARCH_URL, json=body, headers=headers, timeout=30)
-        r.raise_for_status()
-        data = r.json()
+        url = SEARCH_URL
+        for _ in range(5):
+            # Don't let requests follow redirects: it would turn the POST into a GET.
+            r = requests.post(url, json=body, headers=headers, timeout=30, allow_redirects=False)
+            if r.status_code in (301, 302, 303, 307, 308):
+                url = requests.compat.urljoin(url, r.headers.get("Location", ""))
+                print(f"Portal redirected search to: {url}", file=sys.stderr)
+                continue
+            break
+        if r.status_code >= 400:
+            raise RuntimeError(f"Portal returned {r.status_code} from {url}: {r.text[:300]}")
+        try:
+            data = r.json()
+        except ValueError:
+            raise RuntimeError(f"Portal sent non-JSON from {url} "
+                               f"({r.headers.get('Content-Type')}): {r.text[:300]}")
         result = data.get("Result") or {}
         if data.get("Success") is False or not isinstance(result, dict):
             raise RuntimeError(f"Portal error: {json.dumps(data)[:300]}")
