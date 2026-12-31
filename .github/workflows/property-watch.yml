@@ -1,0 +1,80 @@
+name: Property watch
+
+on:
+  schedule:
+    # UTC. 12:47 UTC = 6:47 AM Central (CST) / 7:47 AM (CDT).
+    - cron: "47 12 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "What to run"
+        type: choice
+        options: [check, check + monthly summary, dry run (no emails or saves), dump one address]
+        default: check
+      address:
+        description: "Address for 'dump one address' (as written in the city's records)"
+        required: false
+
+permissions:
+  contents: write     # only used for the monthly keep-alive commit (see README)
+
+concurrency:
+  group: property-watch
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASS: ${{ secrets.SMTP_PASS }}
+      EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+      SITE_URL: ${{ secrets.SITE_URL }}
+      ENERGOV_TENANT_NAME: ${{ secrets.ENERGOV_TENANT_NAME }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: checker/requirements.txt
+
+      - run: pip install -r checker/requirements.txt
+
+      - name: Run checker
+        env:
+          MODE: ${{ inputs.mode || 'check' }}
+          DUMP_ADDRESS: ${{ inputs.address }}
+        run: |
+          cd checker
+          case "$MODE" in
+            "dump one address")             python watch.py --dump "$DUMP_ADDRESS" ;;
+            "dry run (no emails or saves)") python watch.py --dry-run ;;
+            "check + monthly summary")      python watch.py --monthly ;;
+            *)
+              # Scheduled runs send the monthly summary on the 1st.
+              if [ "$(TZ=America/Chicago date +%d)" = "01" ] && [ "${{ github.event_name }}" = "schedule" ]; then
+                python watch.py --monthly
+              else
+                python watch.py
+              fi ;;
+          esac
+
+      # GitHub turns off scheduled workflows in public repos after 60 days with
+      # no commits. A tiny monthly commit keeps it running.
+      - name: Monthly keep-alive
+        if: always() && github.event_name == 'schedule'
+        run: |
+          if [ "$(TZ=America/Chicago date +%d)" = "01" ]; then
+            date -u +%Y-%m-%dT%H:%MZ > .keepalive
+            git config user.name "github-actions[bot]"
+            git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+            git add .keepalive
+            git commit -m "keep-alive $(date -u +%Y-%m)" && git push || true
+          fi
