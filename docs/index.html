@@ -166,4 +166,488 @@
   <symbol id="i-code" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol>
   <symbol id="i-request" viewBox="0 0 24 24"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></symbol>
   <symbol id="i-license" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" /> <path d="m16 9-5.5 5.5L8 12" /></symbol>
-  <symbol id="i-project" viewBox="0 0 24 24"><path d="M10 12h4" /> <path d="M10 8h4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" />
+  <symbol id="i-project" viewBox="0 0 24 24"><path d="M10 12h4" /> <path d="M10 8h4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" /> <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /></symbol>
+  <symbol id="i-records" viewBox="0 0 24 24"><path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /></symbol>
+  <symbol id="i-remove" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol>
+  <symbol id="i-signout" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /> <rect x="2" y="4" width="20" height="16" rx="2" /></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></symbol>
+</svg>
+<header class="masthead">
+  <div class="inner">
+    <div class="mast-top">
+      <h1>Fayetteville Property Updates</h1>
+      <button id="signout" class="btn-text hidden">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<!-- Signed out -->
+<section id="signin" class="hidden">
+  <div class="panel">
+    <h2>Sign in</h2>
+    <p class="muted">Email alerts when permits, inspections or code cases change at addresses you watch.</p>
+    <form id="signin-form" class="signin-form">
+      <input type="email" id="email" placeholder="Your email address" required autocomplete="email" aria-label="Email address">
+      <button type="submit" class="btn-primary">Send link</button>
+    </form>
+    <p id="signin-msg" class="muted" style="margin:12px 0 0"></p>
+  </div>
+</section>
+
+<!-- Signed in -->
+<div id="toolbar" class="toolbar hidden">
+  <div>
+    <div class="search">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <input type="search" id="q" placeholder="Search for an address" autocomplete="off" aria-label="Search for an address">
+      <div id="suggest" role="listbox"></div>
+    </div>
+    <div class="segmented" role="group" aria-label="View">
+      <button data-pane="list" aria-pressed="true">List</button>
+      <button data-pane="map" aria-pressed="false">Map</button>
+    </div>
+    <p id="app-msg" class="muted"></p>
+  </div>
+</div>
+
+<div id="workspace" class="workspace hidden">
+  <section id="list-pane">
+    <div id="list-view">
+      <div class="panel">
+        <div class="panel-head"><h2>Watched addresses</h2><span class="muted" id="count"></span></div>
+        <table class="wtable">
+          <thead><tr><th>Address</th><th>Status</th><th>Records</th><th>Last change</th><th></th></tr></thead>
+          <tbody id="mylist"></tbody>
+        </table>
+        <div id="empty" class="empty-cell hidden">None yet. Search for an address or tap the map.</div>
+      </div>
+      <div class="settings panel">
+        <label class="check"><input type="checkbox" id="digest">Monthly summary email</label>
+      </div>
+    </div>
+    <div id="records-view" class="hidden">
+      <p class="back"><button class="btn-text" id="back"><svg class="ic"><use href="#i-back"/></svg>All addresses</button></p>
+      <div class="panel">
+        <div class="panel-head records-head">
+          <div><h2 id="rv-title"></h2><span class="muted" id="rv-note"></span></div>
+          <select id="rv-filter" aria-label="Filter records"></select>
+        </div>
+        <table class="rtable">
+          <thead><tr><th>Record</th><th>Type</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody id="rv-list"></tbody>
+        </table>
+        <div id="rv-empty" class="empty-cell hidden"></div>
+      </div>
+    </div>
+  </section>
+  <section id="map-pane">
+    <div id="map" aria-label="Map of Fayetteville. Tap a building to pick its address."></div>
+  </section>
+</div>
+
+<footer>
+  Not affiliated with the City of Fayetteville. Official records:
+  <a href="https://egov.fayetteville-ar.gov/energov_prod/selfservice#/home">Civic Access portal</a>.
+</footer>
+
+<script src="config.js?v=2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const CFG = window.WATCH_CONFIG;
+const LAYER = "https://maps.fayetteville-ar.gov/server/rest/services/EnerGov/CSS2/MapServer/0/query";
+const sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+const icon = name => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
+let map, watchedLayer, pickMarker;
+let myRows = [];
+
+// ---------------------------------------------------------------- auth
+$("signin-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const email = $("email").value.trim().toLowerCase();
+  const btn = e.submitter; btn.disabled = true;
+  $("signin-msg").className = "muted"; $("signin-msg").textContent = "Sending…";
+  const { error } = await sb.auth.signInWithOtp({
+    email, options: { emailRedirectTo: location.origin + location.pathname }
+  });
+  btn.disabled = false;
+  if (error) {
+    $("signin-msg").className = "err";
+    $("signin-msg").textContent = /database error|invite/i.test(error.message)
+      ? "This email isn't on the invite list."
+      : error.message;
+  } else {
+    $("signin-msg").textContent = "Sign-in link sent to " + email + ".";
+  }
+});
+
+$("signout").onclick = async () => { await sb.auth.signOut(); };
+
+sb.auth.onAuthStateChange((_evt, session) => render(session));
+sb.auth.getSession().then(({ data }) => render(data.session));
+
+let rendered = null;
+function render(session) {
+  const signedIn = !!session;
+  if (rendered === signedIn) return;
+  rendered = signedIn;
+  $("signin").classList.toggle("hidden", signedIn);
+  $("signout").classList.toggle("hidden", !signedIn);
+  $("toolbar").classList.toggle("hidden", !signedIn);
+  $("workspace").classList.toggle("hidden", !signedIn);
+  if (signedIn) { initMap(); loadMine(); loadProfile(); route(); }
+}
+
+// ---------------------------------------------------------------- list / map toggle (phones)
+function setPane(which) {
+  document.body.dataset.pane = which;
+  for (const b of document.querySelectorAll(".segmented button")) b.setAttribute("aria-pressed", String(b.dataset.pane === which));
+  if (which === "map" && map) setTimeout(() => map.invalidateSize(), 50);
+}
+for (const b of document.querySelectorAll(".segmented button")) b.onclick = () => setPane(b.dataset.pane);
+setPane("list");
+
+// ---------------------------------------------------------------- views
+// #address/<id> shows one address's records; anything else shows the main list.
+let openedFromList = false;
+function route() {
+  if (!rendered) return;
+  const m = location.hash.match(/^#address\/(\d+)$/);
+  const onRecords = !!m;
+  $("list-view").classList.toggle("hidden", onRecords);
+  $("records-view").classList.toggle("hidden", !onRecords);
+  if (onRecords) { setPane("list"); showRecords(Number(m[1])); window.scrollTo(0, 0); }
+  else if (map) setTimeout(() => map.invalidateSize(), 50);
+}
+window.addEventListener("hashchange", route);
+function openRecords(id) { openedFromList = true; location.hash = "#address/" + id; }
+$("back").onclick = () => { if (openedFromList) history.back(); else location.hash = ""; openedFromList = false; };
+
+// ---------------------------------------------------------------- map
+function initMap() {
+  if (map) { setTimeout(() => map.invalidateSize(), 50); return; }
+  map = L.map("map", { zoomControl: true }).setView([36.0626, -94.1574], 13);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"
+  }).addTo(map);
+  watchedLayer = L.layerGroup().addTo(map);
+  map.on("click", e => pickNear(e.latlng));
+}
+
+async function queryLayer(params) {
+  const url = LAYER + "?" + new URLSearchParams({
+    outFields: "FULLADD,UNIT_NUM,ADR_CITY", returnGeometry: "true", outSR: "4326", f: "json", ...params
+  });
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("City address map unavailable (" + r.status + ").");
+  const j = await r.json();
+  if (j.error) throw new Error("City address map unavailable.");
+  return (j.features || []).map(f => ({
+    address: f.attributes.FULLADD, unit: f.attributes.UNIT_NUM,
+    lat: f.geometry?.y, lng: f.geometry?.x
+  })).filter(a => a.address);
+}
+
+async function pickNear(latlng) {
+  msg("Looking up address…");
+  try {
+    const hits = await queryLayer({
+      geometry: `${latlng.lng},${latlng.lat}`, geometryType: "esriGeometryPoint", inSR: "4326",
+      spatialRel: "esriSpatialRelIntersects", distance: "40", units: "esriSRUnit_Meter"
+    });
+    if (!hits.length) { msg("No address found at that spot."); return; }
+    hits.sort((a, b) => map.distance(latlng, [a.lat, a.lng]) - map.distance(latlng, [b.lat, b.lng]));
+    showPick(hits[0]);
+    msg("");
+  } catch (err) { msg(err.message, true); }
+}
+
+function showPick(a) {
+  if (pickMarker) map.removeLayer(pickMarker);
+  const already = myRows.some(r => r.address === a.address.toUpperCase());
+  const html = document.createElement("div");
+  html.innerHTML = `<div class="addr">${esc(a.address)}</div>`;
+  const b = document.createElement("button");
+  b.textContent = already ? "Already watching" : "Watch this address";
+  b.disabled = already;
+  b.onclick = () => follow(a, b);
+  html.appendChild(b);
+  pickMarker = L.marker([a.lat, a.lng]).addTo(map).bindPopup(html).openPopup();
+  map.setView([a.lat, a.lng], Math.max(map.getZoom(), 17));
+}
+
+// ---------------------------------------------------------------- search
+let searchTimer, suggestions = [];
+$("q").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  const q = $("q").value.trim();
+  if (q.length < 3) { hideSuggest(); return; }
+  searchTimer = setTimeout(() => search(q), 250);
+});
+$("q").addEventListener("keydown", e => {
+  if (e.key === "Enter" && suggestions[0]) { e.preventDefault(); choose(0); }
+  if (e.key === "Escape") hideSuggest();
+});
+document.addEventListener("click", e => { if (!e.target.closest(".search")) hideSuggest(); });
+
+async function search(q) {
+  const safe = q.toUpperCase().replace(/'/g, "''").replace(/\s+/g, " ");
+  try {
+    suggestions = await queryLayer({
+      where: `UPPER(FULLADD) LIKE '${safe}%'`, orderByFields: "FULLADD", resultRecordCount: "8"
+    });
+  } catch (err) { msg(err.message, true); return; }
+  const box = $("suggest");
+  box.innerHTML = "";
+  if (!suggestions.length) {
+    box.innerHTML = `<div class="muted">No matching addresses</div>`;
+  } else {
+    suggestions.forEach((s, i) => {
+      const d = document.createElement("div");
+      d.setAttribute("role", "option");
+      d.textContent = s.address + (s.unit && !s.address.includes(s.unit) ? ` #${s.unit}` : "");
+      d.onclick = () => choose(i);
+      box.appendChild(d);
+    });
+  }
+  box.style.display = "block";
+}
+function choose(i) { const s = suggestions[i]; hideSuggest(); $("q").value = s.address; showPick(s); }
+function hideSuggest() { $("suggest").style.display = "none"; }
+
+// ---------------------------------------------------------------- data
+async function follow(a, btn) {
+  btn.disabled = true; btn.textContent = "Saving…";
+  const { error } = await sb.rpc("watch_address", { p_address: a.address, p_lat: a.lat, p_lng: a.lng });
+  if (error) { btn.disabled = false; btn.textContent = "Watch this address"; msg(error.message, true); return; }
+  btn.textContent = "Watching";
+  msg("Added " + a.address + ". First check runs tomorrow morning.");
+  loadMine();
+}
+
+async function unfollow(id, address) {
+  if (!confirm(`Remove ${address}?`)) return;
+  const { error } = await sb.rpc("unwatch_address", { p_address_id: id });
+  if (error) { msg(error.message, true); return; }
+  msg("Removed " + address + ".");
+  loadMine();
+}
+
+async function loadMine() {
+  const { data, error } = await sb.from("watched_addresses")
+    .select("id,address,lat,lng,record_count,last_checked_at,last_changed_at,change_log(changed_at,summary)")
+    .order("address")
+    .order("changed_at", { referencedTable: "change_log", ascending: false })
+    .limit(5, { referencedTable: "change_log" });
+  if (error) { msg(error.message, true); return; }
+  myRows = data;
+  const ul = $("mylist"); ul.innerHTML = "";
+  watchedLayer.clearLayers();
+  $("empty").classList.toggle("hidden", data.length > 0);
+  const weekAgo = Date.now() - 7 * 864e5;
+
+  $("count").textContent = data.length ? `${data.length} of 25` : "";
+  for (const r of data) {
+    const tr = document.createElement("tr");
+    const recent = r.last_changed_at && new Date(r.last_changed_at) > weekAgo;
+    const checked = r.last_checked_at;
+    const tag = !checked ? `<span class="tag tag-neutral">Pending</span>`
+      : recent ? `<span class="tag tag-alert">Changed</span>` : `<span class="tag tag-neutral">No change</span>`;
+    const count = checked ? (r.record_count ?? 0) : "";
+    const last = r.last_changed_at ? fmt(r.last_changed_at, true) : (checked ? "None" : "");
+    tr.innerHTML = `
+      <td class="c-addr"><button class="addr">${esc(r.address)}</button></td>
+      <td class="c-tag">${tag}</td>
+      <td class="c-meta num"><span class="m-count">${count}</span></td>
+      <td class="c-meta"><span>${esc(last)}</span></td>
+      <td class="c-act"><div class="row-actions"><button class="btn-text view">Records</button><button class="btn-text stop">Remove</button></div></td>`;
+    // phones show count + last change on one muted line
+    if (window.matchMedia("(max-width: 699px)").matches) {
+      const metas = tr.querySelectorAll(".c-meta");
+      metas[0].remove();
+      metas[1].textContent = !checked ? "First check tomorrow morning"
+        : r.last_changed_at ? `${count} records, last change ${last}` : `${count} records, no changes yet`;
+    }
+    tr.querySelector(".stop").onclick = () => unfollow(r.id, r.address);
+    tr.querySelector(".view").onclick = () => openRecords(r.id);
+    tr.querySelector(".addr").onclick = () => openRecords(r.id);
+    ul.appendChild(tr);
+    if (r.change_log?.length && recent) {
+      const items = r.change_log.flatMap(c => readableChanges(c.summary).map(t => ({ when: c.changed_at, t })));
+      const extra = document.createElement("tr");
+      extra.innerHTML = `<td class="c-changes" colspan="5" style="padding-top:0"><details><summary>What changed</summary><ul class="changes">` +
+        items.slice(0, 8).map(i => `<li><span class="when">${fmt(i.when)}</span><p>${i.t}</p></li>`).join("") + `</ul></details></td>`;
+      tr.querySelectorAll("td").forEach(td => td.style.borderBottom = "0");
+      ul.appendChild(extra);
+    }
+    if (r.lat && r.lng) {
+      L.circleMarker([r.lat, r.lng], { radius: 7, color: "#FFFFFF", fillColor: recent ? "#8250DF" : "#0B5CAD", fillOpacity: 1, weight: 2 })
+        .bindTooltip(r.address).on("click", ev => { L.DomEvent.stop(ev); openRecords(r.id); }).addTo(watchedLayer);
+    }
+  }
+}
+
+async function loadProfile() {
+  const { data } = await sb.from("profiles").select("monthly_digest").maybeSingle();
+  $("digest").checked = data ? data.monthly_digest : true;
+}
+$("digest").addEventListener("change", async e => {
+  const { data: { user } } = await sb.auth.getUser();
+  const { error } = await sb.from("profiles").update({ monthly_digest: e.target.checked }).eq("id", user.id);
+  if (error) { msg(error.message, true); e.target.checked = !e.target.checked; }
+});
+
+// ---------------------------------------------------------------- records view
+const PORTAL = "https://egov.fayetteville-ar.gov/energov_prod/selfservice#/";
+// Record types as the city's portal numbers them, with the portal page for each.
+const KINDS = {
+  2: { one: "Permit", many: "Permits", path: "permit/", icon: "permit" },
+  3: { one: "Plan", many: "Plans", path: "plan/", icon: "plan" },
+  4: { one: "Inspection", many: "Inspections", path: "inspectionDetail/inspection/", icon: "inspection" },
+  5: { one: "Code case", many: "Code cases", path: "code/", icon: "code" },
+  6: { one: "Request", many: "Requests", path: "request/", icon: "request" },
+  8: { one: "Business license", many: "Business licenses", path: "businessLicense/", icon: "license" },
+  11: { one: "Project", many: "Projects", path: "project/", icon: "project" },
+};
+const DATES = [
+  ["ScheduleDate", "Scheduled"], ["IssueDate", "Issued"], ["OpenedDate", "Opened"], ["ApplyDate", "Applied"],
+  ["RequestDate", "Requested"], ["StartDate", "Started"], ["FinalDate", "Finaled"], ["CompleteDate", "Completed"],
+  ["ClosedDate", "Closed"], ["ExpireDate", "Expires"],
+];
+let rvRecords = [];
+
+async function showRecords(id) {
+  $("rv-title").textContent = myRows.find(r => r.id === id)?.address || "";
+  $("rv-note").textContent = "Loading…";
+  $("rv-list").innerHTML = ""; $("rv-empty").classList.add("hidden"); $("rv-filter").innerHTML = "";
+  const { data, error } = await sb.from("watched_addresses")
+    .select("address,last_records,last_checked_at").eq("id", id).maybeSingle();
+  if (error || !data) { $("rv-note").textContent = error ? error.message : "Address not on your list."; return; }
+  $("rv-title").textContent = data.address;
+  if (!data.last_checked_at) {
+    $("rv-note").textContent = "";
+    showEmpty("First check pending.");
+    return;
+  }
+  $("rv-note").textContent = ` (checked ${ago(data.last_checked_at)})`;
+  rvRecords = (data.last_records || []).map(rec => ({ rec, when: latest(rec) }))
+    .sort((a, b) => (b.when?.t || 0) - (a.when?.t || 0));
+  const counts = {};
+  for (const { rec } of rvRecords) counts[rec.ModuleName] = (counts[rec.ModuleName] || 0) + 1;
+  const f = $("rv-filter");
+  f.innerHTML = `<option value="">All ${rvRecords.length} records</option>` + Object.keys(counts)
+    .sort((a, b) => counts[b] - counts[a])
+    .map(m => `<option value="${m}">${esc(KINDS[m]?.many || "Other")} (${counts[m]})</option>`).join("");
+  f.onchange = drawRecords;
+  drawRecords();
+}
+
+function drawRecords() {
+  const want = $("rv-filter").value;
+  const rows = rvRecords.filter(({ rec }) => !want || String(rec.ModuleName) === want);
+  if (!rows.length) { $("rv-list").innerHTML = ""; showEmpty(want ? "No records of this type. Choose All records to see everything." : "No records on file for this address."); return; }
+  $("rv-empty").classList.add("hidden");
+  $("rv-list").innerHTML = rows.map(({ rec, when }) => {
+    const kind = KINDS[rec.ModuleName];
+    const wc = rec.CaseWorkclass && !(rec.CaseType || "").toLowerCase().includes(rec.CaseWorkclass.toLowerCase())
+      ? rec.CaseWorkclass : "";
+    const type = [rec.CaseType, wc].filter(Boolean).join(", ");
+    const num = esc(rec.CaseNumber || "Record");
+    const link = kind && rec.CaseId
+      ? `<a class="num" href="${PORTAL}${kind.path}${encodeURIComponent(rec.CaseId)}" target="_blank" rel="noopener">${num}</a>`
+      : `<span class="num">${num}</span>`;
+    return `<tr>
+        <td class="c-num">${link}</td>
+        <td class="c-type"><span class="kind">${esc(kind?.one || "Record")}</span>${type ? ": " + esc(type) : ""}</td>
+        <td class="c-status">${rec.CaseStatus ? `<span class="tag ${statusClass(rec.CaseStatus)}">${esc(rec.CaseStatus)}</span>` : ""}</td>
+        <td class="c-date">${when ? `${when.label} ${fmt(when.iso, true)}` : ""}</td>
+      </tr>`;
+  }).join("");
+}
+
+function latest(rec) {
+  // Newest date on the record; an expiration date only counts if there's nothing else.
+  let best = null;
+  for (const [k, label] of DATES) {
+    if (!rec[k] || (k === "ExpireDate" && best)) continue;
+    const t = Date.parse(rec[k]);
+    if (!isNaN(t) && (!best || t > best.t)) best = { t, iso: rec[k], label };
+  }
+  return best;
+}
+// The checker stores changes as text lines like:
+//   NEW: Permit | BLDC-2026-001234 | Commercial Alteration [Issued]
+//   CHANGED: Permit | BLDC-2026-001234 | Commercial Alteration [Issued]
+//       CaseStatus: 'In Review' -> 'Issued'
+//   NO LONGER LISTED: Inspection | INSP-014998-2025 | Building Final [Passed]
+// This turns them into short sentences.
+const FIELD_NAMES = { CaseStatus: "Status", CaseType: "Type", CaseWorkclass: "Work class", Description: "Description" };
+function readableChanges(summary) {
+  const out = []; let cur = null;
+  for (const line of String(summary || "").split("\n")) {
+    const head = line.match(/^(NEW|CHANGED|NO LONGER LISTED): (.*)$/);
+    if (head) {
+      const [kind, rest] = [head[1], head[2]];
+      const status = (rest.match(/\[([^\]]*)\]\s*$/) || [])[1] || "";
+      const parts = rest.replace(/\s*\[[^\]]*\]\s*$/, "").split(" | ");
+      const what = (parts[0] || "Record").replace(/^Module \d+$/, "Record");
+      const num = `<strong>${esc(parts[1] || "")}</strong>`;
+      const type = parts.slice(2).join(", ");
+      if (kind === "NEW") out.push(`New ${esc(what.toLowerCase())} ${num}${type ? ", " + esc(type) : ""}${status ? " (" + esc(status) + ")" : ""}`);
+      else if (kind === "NO LONGER LISTED") out.push(`${esc(what)} ${num} no longer listed`);
+      else { cur = { num, what, fields: [] }; out.push(cur); }
+      continue;
+    }
+    const f = cur && line.match(/^\s+([^:]+): (.*) -> (.*)$/);
+    if (f) cur.fields.push([f[1], clean(f[2]), clean(f[3])]);
+  }
+  return out.map(o => typeof o === "string" ? o : describeChange(o));
+}
+function describeChange({ num, what, fields }) {
+  if (!fields.length) return `${esc(what)} ${num} updated`;
+  return fields.slice(0, 3).map(([k, a, b]) => {
+    const name = FIELD_NAMES[k] || k.split(".").pop().replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/^./, c => c.toUpperCase());
+    const from = a ? ` from ${esc(a)}` : "";
+    return b ? `${esc(name)} of ${num} changed${from} to ${esc(b)}` : `${esc(name)} of ${num} cleared`;
+  }).join("<br>");
+}
+function clean(v) {
+  v = v.trim();
+  if (v === "None" || v === "''") return "";
+  v = v.replace(/^'(.*)'$/, "$1");
+  if (/^\d{4}-\d\d-\d\dT/.test(v)) return fmt(v, true);
+  return v;
+}
+// Status colors are reserved for permit and inspection outcomes.
+function statusClass(s) {
+  const v = s.toLowerCase();
+  if (/(pass|issued|approv|complete|final|closed|certif|active)/.test(v)) return "tag-success";
+  if (/(fail|denied|reject|void|expired|revoked|violation|cancel|stop work)/.test(v)) return "tag-error";
+  if (/(review|pending|scheduled|open|submitted|hold|in progress|partial|corrections)/.test(v)) return "tag-warning";
+  return "tag-neutral";
+}
+function ago(iso) {
+  const mins = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (mins < 60) return `${Math.max(mins, 1)}m ago`;
+  if (mins < 24 * 60) return `${Math.round(mins / 60)}h ago`;
+  return fmt(iso, true);
+}
+function showEmpty(text) { $("rv-empty").textContent = text; $("rv-empty").classList.remove("hidden"); }
+
+// ---------------------------------------------------------------- helpers
+function msg(text, isErr) { const m = $("app-msg"); m.textContent = text; m.className = isErr ? "err" : "muted"; }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
+function fmt(iso, withYear) {
+  const d = new Date(iso);
+  const opts = { month: "short", day: "numeric" };
+  if (withYear) opts.year = "numeric";
+  return d.toLocaleDateString(undefined, opts);
+}
+</script>
+</body>
+</html>
