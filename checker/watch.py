@@ -139,7 +139,8 @@ def record_key(rec):
 def describe(rec):
     mod = rec.get("ModuleName")
     mod = MODULE_NAMES.get(mod, f"Module {mod}") if isinstance(mod, int) else mod
-    parts = [mod, rec.get("CaseNumber"), rec.get("CaseType"), rec.get("CaseWorkclass")]    label = " | ".join(str(p) for p in parts if p) or "(record)"
+    parts = [mod, rec.get("CaseNumber"), rec.get("CaseType"), rec.get("CaseWorkclass")]
+    label = " | ".join(str(p) for p in parts if p) or "(record)"
     return f"{label} [{rec['CaseStatus']}]" if rec.get("CaseStatus") else label
 
 
