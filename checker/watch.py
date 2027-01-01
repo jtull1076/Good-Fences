@@ -36,23 +36,30 @@ BASE_URL = "https://egov.fayetteville-ar.gov/energov_prod/selfservice"
 SEARCH_URL = f"{BASE_URL}/api/energov/search/search"
 EXTRA_HEADERS = {
     "tenantId": os.environ.get("ENERGOV_TENANT_ID") or "1",
-    "tenantName": os.environ.get("ENERGOV_TENANT_NAME") or "",
+    "tenantName": os.environ.get("ENERGOV_TENANT_NAME") or "Fayetteville, Arkansas",
+    "Tyler-TenantUrl": os.environ.get("ENERGOV_TENANT_NAME") or "Fayetteville, Arkansas",
     "Tyler-Tenant-Culture": "en-US",
 }
-# If the default body doesn't work, paste the one from DevTools here
-# (keep "Keyword" - it's replaced per address).
-SEARCH_BODY = {
-    "Keyword": "",
-    "ExactMatch": True,
-    "SearchModule": 0,
-    "FilterModule": 0,
-    "SearchMainAddress": False,
-    "PageNumber": 1,
-    "PageSize": 100,
-    "SortBy": "relevance",
-    "SortAscending": False,
-}
-IGNORE_FIELDS = {"Highlight", "HighlightText", "Score", "SearchScore"}
+# Copied from the portal's search request (Dec 2026). "Keyword" is
+# replaced per address. The portal crashes if the *Criteria blocks are missing.
+SEARCH_BODY = json.loads("""
+{"Keyword": "", "ExactMatch": true, "SearchModule": 1, "FilterModule": 1,
+ "SearchMainAddress": false,
+ "PlanCriteria": {"PlanNumber": null, "PlanTypeId": null, "PlanWorkclassId": null, "PlanStatusId": null, "ProjectName": null, "ApplyDateFrom": null, "ApplyDateTo": null, "ExpireDateFrom": null, "ExpireDateTo": null, "CompleteDateFrom": null, "CompleteDateTo": null, "Address": null, "Description": null, "SearchMainAddress": false, "ContactId": null, "ParcelNumber": null, "TypeId": null, "WorkClassIds": null, "ExcludeCases": null, "EnableDescriptionSearch": false, "PageNumber": 0, "PageSize": 0, "SortBy": null, "SortAscending": false},
+ "PermitCriteria": {"PermitNumber": null, "PermitTypeId": null, "PermitWorkclassId": null, "PermitStatusId": null, "ProjectName": null, "IssueDateFrom": null, "IssueDateTo": null, "Address": null, "Description": null, "ExpireDateFrom": null, "ExpireDateTo": null, "FinalDateFrom": null, "FinalDateTo": null, "ApplyDateFrom": null, "ApplyDateTo": null, "SearchMainAddress": false, "ContactId": null, "TypeId": null, "WorkClassIds": null, "ParcelNumber": null, "ExcludeCases": null, "EnableDescriptionSearch": false, "PageNumber": 0, "PageSize": 0, "SortBy": null, "SortAscending": false},
+ "InspectionCriteria": {"Keyword": null, "ExactMatch": false, "Complete": null, "InspectionNumber": null, "InspectionTypeId": null, "InspectionStatusId": null, "RequestDateFrom": null, "RequestDateTo": null, "ScheduleDateFrom": null, "ScheduleDateTo": null, "Address": null, "SearchMainAddress": false, "ContactId": null, "TypeId": [], "WorkClassIds": [], "ParcelNumber": null, "DisplayCodeInspections": false, "ExcludeCases": [], "ExcludeFilterModules": [], "HiddenInspectionTypeIDs": null, "PageNumber": 0, "PageSize": 0, "SortBy": null, "SortAscending": false},
+ "CodeCaseCriteria": {"CodeCaseNumber": null, "CodeCaseTypeId": null, "CodeCaseStatusId": null, "ProjectName": null, "OpenedDateFrom": null, "OpenedDateTo": null, "ClosedDateFrom": null, "ClosedDateTo": null, "Address": null, "ParcelNumber": null, "Description": null, "SearchMainAddress": false, "RequestId": null, "ExcludeCases": null, "ContactId": null, "EnableDescriptionSearch": false, "HiddenCodeCaseTypeIds": null, "PageNumber": 0, "PageSize": 0, "SortBy": null, "SortAscending": false},
+ "RequestCriteria": {"RequestNumber": null, "RequestTypeId": null, "RequestStatusId": null, "ProjectName": null, "EnteredDateFrom": null, "EnteredDateTo": null, "DeadlineDateFrom": null, "DeadlineDateTo": null, "CompleteDateFrom": null, "CompleteDateTo": null, "Address": null, "ParcelNumber": null, "SearchMainAddress": false, "PageNumber": 0, "PageSize": 0, "SortBy": null, "SortAscending": false},
+ "BusinessLicenseCriteria": {"LicenseNumber": null, "LicenseTypeId": null, "LicenseClassId": null, "LicenseStatusId": null, "BusinessStatusId": null, "LicenseYear": null, "ApplicationDateFrom": null, "ApplicationDateTo": null, "IssueDateFrom": null, "IssueDateTo": null, "ExpirationDateFrom": null, "ExpirationDateTo": null, "SearchMainAddress": false, "CompanyTypeId": null, "CompanyName": null, "BusinessTypeId": null, "Description": null, "CompanyOpenedDateFrom": null, "CompanyOpenedDateTo": null, "CompanyClosedDateFrom": null, "CompanyClosedDateTo": null, "LastAuditDateFrom": null, "LastAuditDateTo": null, "ParcelNumber": null, "Address": null, "TaxID": null, "DBA": null, "ExcludeCases": null, "TypeId": null, "WorkClassIds": null, "ContactId": null, "PageNumber": 0, "PageSize": 0, "SortBy": null, "SortAscending": false},
+ "ProfessionalLicenseCriteria": {"LicenseNumber": null, "HolderFirstName": null, "HolderMiddleName": null, "HolderLastName": null, "HolderCompanyName": null, "LicenseTypeId": null, "LicenseClassId": null, "LicenseStatusId": null, "IssueDateFrom": null, "IssueDateTo": null, "ExpirationDateFrom": null, "ExpirationDateTo": null, "ApplicationDateFrom": null, "ApplicationDateTo": null, "Address": null, "MainParcel": null, "SearchMainAddress": false, "ExcludeCases": null, "TypeId": null, "WorkClassIds": null, "ContactId": null, "PageNumber": 0, "PageSize": 0, "SortBy": null, "SortAscending": false},
+ "LicenseCriteria": {"LicenseNumber": null, "LicenseTypeId": null, "LicenseClassId": null, "LicenseStatusId": null, "BusinessStatusId": null, "ApplicationDateFrom": null, "ApplicationDateTo": null, "IssueDateFrom": null, "IssueDateTo": null, "ExpirationDateFrom": null, "ExpirationDateTo": null, "SearchMainAddress": false, "CompanyTypeId": null, "CompanyName": null, "BusinessTypeId": null, "Description": null, "CompanyOpenedDateFrom": null, "CompanyOpenedDateTo": null, "CompanyClosedDateFrom": null, "CompanyClosedDateTo": null, "LastAuditDateFrom": null, "LastAuditDateTo": null, "ParcelNumber": null, "Address": null, "TaxID": null, "DBA": null, "ExcludeCases": null, "TypeId": null, "WorkClassIds": null, "ContactId": null, "HolderFirstName": null, "HolderMiddleName": null, "HolderLastName": null, "MainParcel": null, "EnableDescriptionSearchForBLicense": false, "EnableDescriptionSearchForPLicense": false, "EnableDescriptionSearchForOperationalPermit": false, "IsOperationalPermit": false, "PageNumber": 0, "PageSize": 0, "SortBy": null, "SortAscending": false},
+ "ProjectCriteria": {"ProjectNumber": null, "ProjectName": null, "Address": null, "ParcelNumber": null, "StartDateFrom": null, "StartDateTo": null, "ExpectedEndDateFrom": null, "ExpectedEndDateTo": null, "CompleteDateFrom": null, "CompleteDateTo": null, "Description": null, "SearchMainAddress": false, "ContactId": null, "TypeId": null, "ExcludeCases": null, "EnableDescriptionSearch": false, "PageNumber": 0, "PageSize": 0, "SortBy": null, "SortAscending": false},
+ "ExcludeCases": null, "HiddenInspectionTypeIDs": null,
+ "PageNumber": 1, "PageSize": 100, "SortBy": null, "SortAscending": true}
+""")
+IGNORE_FIELDS = {"Highlights", "Highlight", "HighlightText", "Score", "SearchScore"}
+# Record types seen in Fayetteville's results (others show as "Module N").
+MODULE_NAMES = {2: "Permit", 4: "Inspection", 8: "License"}
 PAUSE_BETWEEN_SEARCHES = 4  # seconds; be polite to the city's server
 
 # --- Supabase / email ------------------------------------------------------
@@ -130,8 +137,9 @@ def record_key(rec):
 
 
 def describe(rec):
-    parts = [rec.get("ModuleName"), rec.get("CaseNumber"), rec.get("CaseType"), rec.get("CaseWorkclass")]
-    label = " | ".join(str(p) for p in parts if p) or "(record)"
+    mod = rec.get("ModuleName")
+    mod = MODULE_NAMES.get(mod, f"Module {mod}") if isinstance(mod, int) else mod
+    parts = [mod, rec.get("CaseNumber"), rec.get("CaseType"), rec.get("CaseWorkclass")]    label = " | ".join(str(p) for p in parts if p) or "(record)"
     return f"{label} [{rec['CaseStatus']}]" if rec.get("CaseStatus") else label
 
 
