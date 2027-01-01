@@ -3,109 +3,262 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Fayetteville Property Watch</title>
-<meta name="theme-color" content="#1f4e3d">
+<title>Fayetteville Property Updates</title>
+<meta name="description" content="Email updates when permits, inspections or code cases change at Fayetteville addresses you follow.">
+<meta name="theme-color" content="#1C2B39">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Property Updates">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231C2B39'/%3E%3Cpath d='M8 24V13l8-6 8 6v11h-6v-6h-4v6z' fill='%23F3F5F4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   :root {
-    --bg: #f6f5f1; --card: #fff; --ink: #1d2320; --muted: #66706b;
-    --line: #e2e0da; --accent: #1f4e3d; --accent-ink: #fff; --warn: #a2471c;
-    --radius: 12px;
+    --ink: #1C2B39;
+    --band: #1C2B39;        /* header background */
+    --band-ink: #F3F5F4;    /* header text */
+    --band-rule: #1C2B39;   /* line under the header */
+    --accent: #2F6F73;      /* map pins, focus rings */
+    --mark: #D3E6E4;        /* "Changed" highlight */
+    --mark-ink: #1C2B39;
+    --paper: #F3F5F4;
+    --rule: #C8CED1;
+    --muted: #5A6670;
+    --error: #A8261D;
+    --field: #FFFFFF;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #141716; --card: #1d2120; --ink: #e9ece9; --muted: #9aa39e;
-            --line: #2d3330; --accent: #6fbf9a; --accent-ink: #0d1a14; --warn: #e48a5c; }
+    :root {
+      --ink: #E6EBEE;
+      --paper: #16212B;
+      --rule: #34424E;
+      --muted: #9AA7B1;
+      --error: #F08C80;
+      --field: #1D2A35;
+      --band: #0E161E;
+      --band-rule: #34424E;
+      --accent: #6FB3B0;
+      --mark: #24474A;
+      --mark-ink: #E6EBEE;
+    }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-         background: var(--bg); color: var(--ink); }
-  header { padding: 14px 16px calc(10px) ; padding-top: max(14px, env(safe-area-inset-top));
-           display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  h1 { font-size: 18px; margin: 0; letter-spacing: -0.01em; }
-  h2 { font-size: 15px; margin: 0 0 8px; color: var(--muted); font-weight: 600;
-       text-transform: uppercase; letter-spacing: .04em; }
-  main { max-width: 720px; margin: 0 auto; padding: 0 12px 40px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-          padding: 14px; margin-bottom: 12px; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 400 20px/1.55 "Crimson Pro", Georgia, serif;
+    font-variant-numeric: lining-nums;
+  }
+  .wrap { max-width: 44rem; margin: 0 auto; padding: 0 20px; }
+
+  .masthead .wrap { padding-top: max(24px, calc(env(safe-area-inset-top) + 10px)); padding-bottom: 26px; }
+  .mast-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 34px; margin-bottom: 4px; }
+  .mast-top .city { font-size: 22px; font-style: italic; }
+  .masthead button.small, .masthead button.small:hover { color: var(--band-ink); border-color: var(--band-ink); background: var(--band); }
+  .masthead #signout { font-size: 16px; padding: 5px 10px; }
+  .masthead h1 { margin: 0; font-weight: 700; font-size: 40px; line-height: .95; letter-spacing: -0.01em; }
+  @media (max-width: 370px) { .masthead h1 { font-size: 34px; } }
+  h2 { font-size: 28px; font-weight: 700; line-height: 1.1; margin: 0 0 4px; }
+  p { margin: 0 0 12px; max-width: 38rem; }
+  .muted { color: var(--muted); font-size: 18px; }
+  .err { color: var(--error); font-size: 18px; }
+  section.block { padding: 24px 0; border-top: 1px solid var(--rule); }
+  section.block:first-child, #app-lower section.block:first-of-type { border-top: 0; }
+  #app-lower section.block:first-of-type { padding-top: 8px; }
+
   input[type=email], input[type=search] {
-    width: 100%; font: inherit; padding: 12px; border-radius: 10px;
-    border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
-  button { font: inherit; border: 0; border-radius: 10px; padding: 11px 14px; cursor: pointer;
-           background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); font-weight: 500; }
-  button.small { padding: 6px 10px; font-size: 14px; }
-  button:disabled { opacity: .5; }
-  .row { display: flex; gap: 8px; align-items: center; }
-  .muted { color: var(--muted); font-size: 14px; }
-  .err { color: var(--warn); font-size: 14px; }
-  #map { height: 46vh; min-height: 280px; border-radius: var(--radius); border: 1px solid var(--line);
-         margin-bottom: 12px; z-index: 0; }
-  .search-wrap { position: relative; margin-bottom: 12px; }
-  #suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 1000; margin-top: 4px;
-             background: var(--card); border: 1px solid var(--line); border-radius: 10px;
-             overflow: hidden; display: none; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
-  #suggest div { padding: 11px 12px; border-top: 1px solid var(--line); cursor: pointer; }
+    width: 100%; font: inherit; color: var(--ink); background: var(--field);
+    padding: 11px 14px; border: 1.5px solid var(--ink); border-radius: 2px;
+  }
+  input::placeholder { color: var(--muted); }
+  button {
+    font: 600 19px/1 "Crimson Pro", Georgia, serif; cursor: pointer;
+    background: #1C2B39; color: #FFFFFF; border: 1.5px solid #1C2B39; border-radius: 2px;
+    padding: 12px 18px; white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  @media (prefers-color-scheme: dark) {
+    button { background: var(--accent); color: #0E161E; border-color: var(--accent); }
+    button.small { background: transparent; color: var(--ink); border-color: var(--ink); }
+    label.check input { accent-color: var(--accent); }
+  }
+  button.small {
+    background: transparent; color: var(--ink); border: 1.5px solid var(--ink);
+    font-size: 17px; padding: 7px 12px;
+  }
+  button.small:hover { background: var(--field); }
+  .actions { display: flex; gap: 8px; margin-top: 10px; }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .masthead :focus-visible { outline-color: var(--band-ink); }
+
+  .signin-form { display: flex; gap: 8px; margin-top: 16px; }
+  @media (max-width: 480px) { .signin-form { flex-direction: column; } }
+
+  .search { position: relative; margin: 20px 0 12px; }
+  #suggest {
+    position: absolute; left: 0; right: 0; top: calc(100% - 1.5px); z-index: 1000;
+    background: var(--field); border: 1.5px solid var(--ink); display: none;
+  }
+  #suggest div { padding: 11px 14px; border-top: 1px solid var(--rule); cursor: pointer; }
   #suggest div:first-child { border-top: 0; }
-  #suggest div:hover, #suggest div.active { background: var(--bg); }
-  ul.list { list-style: none; margin: 0; padding: 0; }
-  ul.list li { padding: 12px 0; border-top: 1px solid var(--line); }
-  ul.list li:first-child { border-top: 0; padding-top: 2px; }
-  .addr { font-weight: 600; }
-  details summary { cursor: pointer; color: var(--accent); font-size: 14px; margin-top: 4px; }
-  pre { white-space: pre-wrap; font: 12.5px/1.4 ui-monospace, Menlo, monospace; background: var(--bg);
-        padding: 8px; border-radius: 8px; margin: 6px 0 0; }
-  .badge { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 99px;
-           background: var(--bg); border: 1px solid var(--line); color: var(--muted); margin-left: 6px; }
-  .badge.new { color: var(--warn); border-color: var(--warn); }
-  label.toggle { display: flex; gap: 10px; align-items: center; font-size: 15px; }
-  .leaflet-popup-content { font: 14px/1.4 -apple-system, sans-serif; }
+  #suggest div:hover { background: var(--paper); }
+
+  #map {
+    height: 48vh; min-height: 300px; z-index: 0;
+    border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink);
+  }
+  @media (min-width: 720px) { #map { border: 1.5px solid var(--ink); } }
+  #app-msg { min-height: 1.5em; margin: 8px 0 0; }
+
+  ul.ledger { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1.5px solid var(--ink); }
+  ul.ledger li { padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  ul.ledger li:last-child { border-bottom: 0; }
+  .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .addr {
+    font-weight: 700; font-size: 21px; letter-spacing: .02em; background: none; border: 0; padding: 0; color: var(--ink);
+    text-align: left; cursor: pointer; font-family: inherit; line-height: 1.3;
+  }
+  .status { color: var(--muted); font-size: 18px; line-height: 1.35; margin-top: 4px; }
+  .changed { background: var(--mark); color: var(--mark-ink); padding: 0 4px; font-weight: 600; }
+  details summary { cursor: pointer; font-size: 18px; font-weight: 600; margin-top: 4px; }
+  ul.changes { list-style: none; margin: 8px 0 0; padding: 0; font-size: 18px; line-height: 1.35; }
+  ul.changes li { display: grid; grid-template-columns: 3.6em 1fr; gap: 10px; padding: 6px 0; border-top: 1px solid var(--rule); }
+  ul.changes li:first-child { border-top: 0; }
+  ul.changes .when { color: var(--muted); font-variant-numeric: tabular-nums; }
+  ul.changes p { margin: 0; }
+
+  label.check { display: flex; gap: 10px; align-items: flex-start; }
+  label.check input { width: 20px; height: 20px; margin: 5px 0 0; accent-color: #1C2B39; flex: none; }
+
+  footer { padding: 24px 0 40px; border-top: 1px solid var(--rule); }
+  .leaflet-container { font-family: "Crimson Pro", Georgia, serif; background: #E8ECEA; }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { border-radius: 2px; }
+  .leaflet-popup-content { margin: 12px 14px; font-size: 17px; }
+  .leaflet-popup-content .addr { font-size: 18px; cursor: default; }
+  .leaflet-popup-content button { margin-top: 10px; padding: 10px 12px; font-size: 17px; background: #1C2B39; color: #fff; border-color: #1C2B39; }
+  /* Records view */
+  .back { margin: 20px 0 12px; }
+  .records-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  .records-head h2 { letter-spacing: .02em; }
+  #rv-note { line-height: 1.35; margin-top: 4px !important; }
+  select {
+    font: inherit; font-size: 18px; color: var(--ink); background: var(--field);
+    border: 1.5px solid var(--ink); border-radius: 2px; padding: 6px 10px;
+  }
+  ul.records { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1.5px solid var(--ink); font-variant-numeric: lining-nums tabular-nums; }
+  ul.records li { padding: 12px 0; border-bottom: 1px solid var(--rule); line-height: 1.3; }
+  ul.records .kind { margin-top: 2px; }
+  ul.records li:last-child { border-bottom: 0; }
+  ul.records a.num { font-weight: 700; color: var(--ink); text-underline-offset: 3px; }
+  ul.records .kind { display: block; }
+  ul.records .meta { color: var(--muted); font-size: 18px; display: block; margin-top: 2px; }
+  ul.records .state { font-weight: 600; text-align: right; flex: none; }
+  /* Icons (Lucide, ISC license) */
+  .ic { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75;
+        stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.18em; }
+  button .ic { margin-right: 6px; }
+  button.small { display: inline-flex; align-items: center; }
+  .search .ic { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+  .search input[type=search] { padding-left: 44px; }
+  .rec { display: grid; grid-template-columns: 34px 1fr auto; gap: 0 12px; align-items: start; }
+  .rec-ic {
+    width: 34px; height: 34px; display: grid; place-items: center; margin-top: 2px;
+    border: 1.5px solid var(--rule); border-radius: 50%; color: var(--accent);
+  }
+  .rec-ic .ic { width: 18px; height: 18px; margin: 0; vertical-align: 0; }
+  .empty { display: flex; gap: 10px; align-items: flex-start; }
+  .empty .ic { margin-top: 4px; color: var(--accent); }
   .hidden { display: none !important; }
 </style>
 </head>
 <body>
-<header>
-  <h1>Fayetteville Property Watch</h1>
-  <button id="signout" class="ghost small hidden">Sign out</button>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></symbol>
+  <symbol id="i-permit" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><path d="m12.99 6.74 1.93 3.44" /> <path d="M19.136 12a10 10 0 0 1-14.271 0" /> <path d="m21 21-2.16-3.84" /> <path d="m3 21 8.02-14.26" /> <circle cx="12" cy="5" r="2" /></symbol>
+  <symbol id="i-inspection" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="m9 14 2 2 4-4" /></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol>
+  <symbol id="i-request" viewBox="0 0 24 24"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></symbol>
+  <symbol id="i-license" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" /> <path d="m16 9-5.5 5.5L8 12" /></symbol>
+  <symbol id="i-project" viewBox="0 0 24 24"><path d="M10 12h4" /> <path d="M10 8h4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" /> <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /></symbol>
+  <symbol id="i-records" viewBox="0 0 24 24"><path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /></symbol>
+  <symbol id="i-remove" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol>
+  <symbol id="i-signout" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /> <rect x="2" y="4" width="20" height="16" rx="2" /></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></symbol>
+</svg>
+  
+<header class="masthead">
+  <div class="wrap">
+    <div class="mast-top">
+      <span class="city">Fayetteville</span>
+      <button id="signout" class="small hidden"><svg class="ic"><use href="#i-signout"/></svg>Sign out</button>
+    </div>
+    <h1>Property Updates</h1>
+  </div>
 </header>
 
-<main>
+<main class="wrap">
   <!-- Signed out -->
-  <section id="signin" class="card hidden">
-    <h2>Sign in</h2>
-    <p class="muted" style="margin-top:0">Get an email when permits, plan reviews, code cases or inspections
-      change on addresses you choose. Enter your email and we'll send a sign-in link.</p>
-    <form id="signin-form" class="row">
-      <input type="email" id="email" placeholder="you@example.com" required autocomplete="email">
-      <button type="submit">Send link</button>
+  <section id="signin" class="block hidden">
+    <p>Email alerts for new and updated permits, plan reviews, inspections and code cases at Fayetteville addresses.</p>
+    <form id="signin-form" class="signin-form">
+      <input type="email" id="email" placeholder="Your email address" required autocomplete="email" aria-label="Email address">
+      <button type="submit"><svg class="ic"><use href="#i-mail"/></svg>Send sign-in link</button>
     </form>
-    <p id="signin-msg" class="muted"></p>
+    <p id="signin-msg" class="muted" style="margin-top:12px"></p>
   </section>
 
   <!-- Signed in -->
-  <section id="app" class="hidden">
-    <div class="search-wrap">
-      <input type="search" id="q" placeholder="Search an address, or tap the map" autocomplete="off">
-      <div id="suggest"></div>
+  <div id="app" class="hidden">
+    <div class="search">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <input type="search" id="q" placeholder="Search for an address" autocomplete="off" aria-label="Search for an address">
+      <div id="suggest" role="listbox"></div>
     </div>
-    <div id="map"></div>
-    <p id="app-msg" class="muted" style="margin:-4px 2px 12px"></p>
-
-    <div class="card">
-      <h2>Your addresses</h2>
-      <ul id="mylist" class="list"></ul>
-      <p id="empty" class="muted hidden" style="margin:0">None yet. Search above or tap a house on the map.</p>
-    </div>
-
-    <div class="card">
-      <label class="toggle"><input type="checkbox" id="digest"> Monthly summary email (even when nothing changed)</label>
-      <p class="muted" style="margin:8px 0 0">The portal is checked once each morning. You'll get one email
-        per day at most, only when something changed.</p>
-    </div>
-  </section>
+  </div>
 </main>
 
-<script src="config.js"></script>
+<div id="map-wrap" class="hidden">
+  <div class="wrap" style="padding:0" id="map-inner"><div id="map" aria-label="Map of Fayetteville. Tap a building to pick its address."></div></div>
+</div>
+
+<div class="wrap" id="app2">
+  <div id="app-lower" class="hidden">
+    <p id="app-msg" class="muted"></p>
+    <section class="block">
+      <h2>Your addresses</h2>
+      <p id="empty" class="muted empty hidden"><svg class="ic"><use href="#i-pin"/></svg><span>No addresses yet. Search or tap the map to add one.</span></p>
+      <ul id="mylist" class="ledger"></ul>
+    </section>
+    <section class="block">
+      <label class="check"><input type="checkbox" id="digest">
+        <span>Monthly summary email</span></label>
+    </section>
+  </div>
+  <div id="records-view" class="hidden">
+    <p class="back"><button class="small" id="back"><svg class="ic"><use href="#i-back"/></svg>All addresses</button></p>
+    <div class="records-head">
+      <div>
+        <h2 id="rv-title"></h2>
+        <p class="muted" id="rv-note" style="margin:0"></p>
+      </div>
+      <label class="muted">Show <select id="rv-filter"></select></label>
+    </div>
+    <ul id="rv-list" class="records"></ul>
+    <p id="rv-empty" class="muted hidden" style="margin-top:12px"></p>
+  </div>
+  <footer>
+    <p class="muted" style="margin:0">Not affiliated with the City of Fayetteville. Official records:
+      <a href="https://egov.fayetteville-ar.gov/energov_prod/selfservice#/home" style="color:inherit">Civic Access portal</a>.</p>
+  </footer>
+</div>
+
+<script src="config.js?v=2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -113,6 +266,7 @@ const CFG = window.WATCH_CONFIG;
 const LAYER = "https://maps.fayetteville-ar.gov/server/rest/services/EnerGov/CSS2/MapServer/0/query";
 const sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
+const icon = name => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
 let map, watchedLayer, pickMarker;
 let myRows = [];
@@ -130,10 +284,10 @@ $("signin-form").addEventListener("submit", async e => {
   if (error) {
     $("signin-msg").className = "err";
     $("signin-msg").textContent = /database error|invite/i.test(error.message)
-      ? "That email isn't on the invite list. Ask whoever runs this to add you."
+      ? "This email isn't on the invite list."
       : error.message;
   } else {
-    $("signin-msg").textContent = "Check your email for a sign-in link. Open it on this device.";
+    $("signin-msg").textContent = "Sign-in link sent to " + email + ".";
   }
 });
 
@@ -148,10 +302,26 @@ function render(session) {
   if (rendered === signedIn) return;
   rendered = signedIn;
   $("signin").classList.toggle("hidden", signedIn);
-  $("app").classList.toggle("hidden", !signedIn);
   $("signout").classList.toggle("hidden", !signedIn);
-  if (signedIn) { initMap(); loadMine(); loadProfile(); }
+  if (signedIn) { initMap(); loadMine(); loadProfile(); route(); }
+  else for (const id of ["app", "map-wrap", "app-lower", "records-view"]) $(id).classList.add("hidden");
 }
+
+// ---------------------------------------------------------------- views
+// #address/<id> shows one address's records; anything else shows the main list.
+let openedFromList = false;
+function route() {
+  if (!rendered) return;
+  const m = location.hash.match(/^#address\/(\d+)$/);
+  const onRecords = !!m;
+  for (const id of ["app", "map-wrap", "app-lower"]) $(id).classList.toggle("hidden", onRecords);
+  $("records-view").classList.toggle("hidden", !onRecords);
+  if (onRecords) { showRecords(Number(m[1])); window.scrollTo(0, 0); }
+  else if (map) setTimeout(() => map.invalidateSize(), 50);
+}
+window.addEventListener("hashchange", route);
+function openRecords(id) { openedFromList = true; location.hash = "#address/" + id; }
+$("back").onclick = () => { if (openedFromList) history.back(); else location.hash = ""; openedFromList = false; };
 
 // ---------------------------------------------------------------- map
 function initMap() {
@@ -169,9 +339,9 @@ async function queryLayer(params) {
     outFields: "FULLADD,UNIT_NUM,ADR_CITY", returnGeometry: "true", outSR: "4326", f: "json", ...params
   });
   const r = await fetch(url);
-  if (!r.ok) throw new Error("City map server returned " + r.status);
+  if (!r.ok) throw new Error("City address map unavailable (" + r.status + ").");
   const j = await r.json();
-  if (j.error) throw new Error(j.error.message || "City map server error");
+  if (j.error) throw new Error("City address map unavailable.");
   return (j.features || []).map(f => ({
     address: f.attributes.FULLADD, unit: f.attributes.UNIT_NUM,
     lat: f.geometry?.y, lng: f.geometry?.x
@@ -185,7 +355,7 @@ async function pickNear(latlng) {
       geometry: `${latlng.lng},${latlng.lat}`, geometryType: "esriGeometryPoint", inSR: "4326",
       spatialRel: "esriSpatialRelIntersects", distance: "40", units: "esriSRUnit_Meter"
     });
-    if (!hits.length) { msg("No address found there. Try tapping closer to a building."); return; }
+    if (!hits.length) { msg("No address found at that spot."); return; }
     hits.sort((a, b) => map.distance(latlng, [a.lat, a.lng]) - map.distance(latlng, [b.lat, b.lng]));
     showPick(hits[0]);
     msg("");
@@ -198,10 +368,9 @@ function showPick(a) {
   const html = document.createElement("div");
   html.innerHTML = `<div class="addr">${esc(a.address)}</div>`;
   const b = document.createElement("button");
-  b.className = "small"; b.style.marginTop = "8px";
-  b.textContent = already ? "Already watching" : "Watch this address";
+  b.innerHTML = icon("pin") + (already ? "Added" : "Add address");
   b.disabled = already;
-  b.onclick = () => watch(a, b);
+  b.onclick = () => follow(a, b);
   html.appendChild(b);
   pickMarker = L.marker([a.lat, a.lng]).addTo(map).bindPopup(html).openPopup();
   map.setView([a.lat, a.lng], Math.max(map.getZoom(), 17));
@@ -219,7 +388,7 @@ $("q").addEventListener("keydown", e => {
   if (e.key === "Enter" && suggestions[0]) { e.preventDefault(); choose(0); }
   if (e.key === "Escape") hideSuggest();
 });
-document.addEventListener("click", e => { if (!e.target.closest(".search-wrap")) hideSuggest(); });
+document.addEventListener("click", e => { if (!e.target.closest(".search")) hideSuggest(); });
 
 async function search(q) {
   const safe = q.toUpperCase().replace(/'/g, "''").replace(/\s+/g, " ");
@@ -231,10 +400,11 @@ async function search(q) {
   const box = $("suggest");
   box.innerHTML = "";
   if (!suggestions.length) {
-    box.innerHTML = `<div class="muted">No matching city address</div>`;
+    box.innerHTML = `<div class="muted">No matching addresses</div>`;
   } else {
     suggestions.forEach((s, i) => {
       const d = document.createElement("div");
+      d.setAttribute("role", "option");
       d.textContent = s.address + (s.unit && !s.address.includes(s.unit) ? ` #${s.unit}` : "");
       d.onclick = () => choose(i);
       box.appendChild(d);
@@ -246,19 +416,20 @@ function choose(i) { const s = suggestions[i]; hideSuggest(); $("q").value = s.a
 function hideSuggest() { $("suggest").style.display = "none"; }
 
 // ---------------------------------------------------------------- data
-async function watch(a, btn) {
-  btn.disabled = true; btn.textContent = "Adding…";
+async function follow(a, btn) {
+  btn.disabled = true; btn.innerHTML = icon("pin") + "Adding…";
   const { error } = await sb.rpc("watch_address", { p_address: a.address, p_lat: a.lat, p_lng: a.lng });
-  if (error) { btn.disabled = false; btn.textContent = "Watch this address"; msg(error.message, true); return; }
-  btn.textContent = "Watching ✓";
-  msg("Added. The first check happens tomorrow morning; after that you'll be emailed about changes.");
+  if (error) { btn.disabled = false; btn.innerHTML = icon("pin") + "Add address"; msg(error.message, true); return; }
+  btn.innerHTML = icon("pin") + "Added";
+  msg("Added " + a.address + ".");
   loadMine();
 }
 
-async function unwatch(id, address) {
-  if (!confirm(`Stop watching ${address}?`)) return;
+async function unfollow(id, address) {
+  if (!confirm(`Remove ${address}?`)) return;
   const { error } = await sb.rpc("unwatch_address", { p_address_id: id });
   if (error) { msg(error.message, true); return; }
+  msg("Removed " + address + ".");
   loadMine();
 }
 
@@ -273,34 +444,39 @@ async function loadMine() {
   const ul = $("mylist"); ul.innerHTML = "";
   watchedLayer.clearLayers();
   $("empty").classList.toggle("hidden", data.length > 0);
+  ul.classList.toggle("hidden", data.length === 0);
   const weekAgo = Date.now() - 7 * 864e5;
 
   for (const r of data) {
     const li = document.createElement("li");
     const recent = r.last_changed_at && new Date(r.last_changed_at) > weekAgo;
-    const status = r.last_checked_at
-      ? `${r.record_count ?? 0} record(s) · checked ${fmt(r.last_checked_at)}` +
-        (r.last_changed_at ? ` · last change ${fmt(r.last_changed_at)}` : " · no changes yet")
-      : "Waiting for first check (runs each morning)";
+    let status;
+    if (!r.last_checked_at) {
+      status = "First check pending";
+    } else {
+      const n = r.record_count ?? 0;
+      status = `${n} ${n === 1 ? "record" : "records"}, updated ${fmt(r.last_checked_at)}` +
+        (recent ? ` <span class="changed">Changed ${fmt(r.last_changed_at)}</span>`
+          : r.last_changed_at ? `. Last change ${fmt(r.last_changed_at)}` : "");
+    }
     li.innerHTML = `
-      <div class="row" style="justify-content:space-between;align-items:flex-start">
-        <div><span class="addr">${esc(r.address)}</span>${recent ? '<span class="badge new">changed</span>' : ""}
-          <div class="muted">${status}</div></div>
-        <button class="ghost small">Remove</button>
-      </div>`;
-    li.querySelector("button").onclick = () => unwatch(r.id, r.address);
+      <button class="addr">${esc(r.address)}</button><div class="status">${status}</div>
+      <div class="actions"><button class="small view">${icon("records")}Records</button><button class="small stop">${icon("remove")}Remove</button></div>`;
+    li.querySelector(".stop").onclick = () => unfollow(r.id, r.address);
+    li.querySelector(".view").onclick = () => openRecords(r.id);
+    li.querySelector(".addr").onclick = () => openRecords(r.id);
     if (r.change_log?.length) {
+      const items = r.change_log.flatMap(c => readableChanges(c.summary).map(t => ({ when: c.changed_at, t })));
       const d = document.createElement("details");
-      d.innerHTML = `<summary>Recent changes</summary>` + r.change_log.map(c =>
-        `<div class="muted" style="margin-top:8px">${fmt(c.changed_at)}</div><pre>${esc(c.summary)}</pre>`).join("");
+      d.innerHTML = `<summary>Recent changes</summary><ul class="changes">` + items.slice(0, 8).map(i =>
+        `<li><span class="when">${fmt(i.when)}</span><p>${i.t}</p></li>`).join("") + `</ul>`;
       li.appendChild(d);
     }
-    li.querySelector(".addr").style.cursor = "pointer";
-    li.querySelector(".addr").onclick = () => r.lat && map.setView([r.lat, r.lng], 17);
     ul.appendChild(li);
     if (r.lat && r.lng) {
-      L.circleMarker([r.lat, r.lng], { radius: 7, color: "#1f4e3d", fillColor: "#6fbf9a", fillOpacity: .9, weight: 2 })
-        .bindTooltip(r.address).addTo(watchedLayer);
+      const css = getComputedStyle(document.documentElement);
+      L.circleMarker([r.lat, r.lng], { radius: 8, color: "#1C2B39", fillColor: css.getPropertyValue("--accent").trim(), fillOpacity: 1, weight: 2.5 })
+        .bindTooltip(r.address).on("click", ev => { L.DomEvent.stop(ev); openRecords(r.id); }).addTo(watchedLayer);
     }
   }
 }
@@ -315,10 +491,139 @@ $("digest").addEventListener("change", async e => {
   if (error) { msg(error.message, true); e.target.checked = !e.target.checked; }
 });
 
+// ---------------------------------------------------------------- records view
+const PORTAL = "https://egov.fayetteville-ar.gov/energov_prod/selfservice#/";
+// Record types as the city's portal numbers them, with the portal page for each.
+const KINDS = {
+  2: { one: "Permit", many: "Permits", path: "permit/", icon: "permit" },
+  3: { one: "Plan", many: "Plans", path: "plan/", icon: "plan" },
+  4: { one: "Inspection", many: "Inspections", path: "inspectionDetail/inspection/", icon: "inspection" },
+  5: { one: "Code case", many: "Code cases", path: "code/", icon: "code" },
+  6: { one: "Request", many: "Requests", path: "request/", icon: "request" },
+  8: { one: "Business license", many: "Business licenses", path: "businessLicense/", icon: "license" },
+  11: { one: "Project", many: "Projects", path: "project/", icon: "project" },
+};
+const DATES = [
+  ["ScheduleDate", "Scheduled"], ["IssueDate", "Issued"], ["OpenedDate", "Opened"], ["ApplyDate", "Applied"],
+  ["RequestDate", "Requested"], ["StartDate", "Started"], ["FinalDate", "Finaled"], ["CompleteDate", "Completed"],
+  ["ClosedDate", "Closed"], ["ExpireDate", "Expires"],
+];
+let rvRecords = [];
+
+async function showRecords(id) {
+  $("rv-title").textContent = myRows.find(r => r.id === id)?.address || "";
+  $("rv-note").textContent = "Loading…";
+  $("rv-list").innerHTML = ""; $("rv-empty").classList.add("hidden"); $("rv-filter").innerHTML = "";
+  const { data, error } = await sb.from("watched_addresses")
+    .select("address,last_records,last_checked_at").eq("id", id).maybeSingle();
+  if (error || !data) { $("rv-note").textContent = error ? error.message : "Address not on your list."; return; }
+  $("rv-title").textContent = data.address;
+  if (!data.last_checked_at) {
+    $("rv-note").textContent = "";
+    showEmpty("First check pending.");
+    return;
+  }
+  $("rv-note").textContent = `Updated ${fmt(data.last_checked_at, true)}`;
+  rvRecords = (data.last_records || []).map(rec => ({ rec, when: latest(rec) }))
+    .sort((a, b) => (b.when?.t || 0) - (a.when?.t || 0));
+  const counts = {};
+  for (const { rec } of rvRecords) counts[rec.ModuleName] = (counts[rec.ModuleName] || 0) + 1;
+  const f = $("rv-filter");
+  f.innerHTML = `<option value="">All ${rvRecords.length} records</option>` + Object.keys(counts)
+    .sort((a, b) => counts[b] - counts[a])
+    .map(m => `<option value="${m}">${esc(KINDS[m]?.many || "Other")} (${counts[m]})</option>`).join("");
+  f.onchange = drawRecords;
+  drawRecords();
+}
+
+function drawRecords() {
+  const want = $("rv-filter").value;
+  const rows = rvRecords.filter(({ rec }) => !want || String(rec.ModuleName) === want);
+  if (!rows.length) { $("rv-list").innerHTML = ""; showEmpty("No records on file."); return; }
+  $("rv-empty").classList.add("hidden");
+  $("rv-list").innerHTML = rows.map(({ rec, when }) => {
+    const kind = KINDS[rec.ModuleName];
+    const wc = rec.CaseWorkclass && !(rec.CaseType || "").toLowerCase().includes(rec.CaseWorkclass.toLowerCase())
+      ? rec.CaseWorkclass : "";
+    const type = [rec.CaseType, wc].filter(Boolean).join(", ");
+    const num = esc(rec.CaseNumber || "Record");
+    const link = kind && rec.CaseId
+      ? `<a class="num" href="${PORTAL}${kind.path}${encodeURIComponent(rec.CaseId)}" target="_blank" rel="noopener">${num}</a>`
+      : `<span class="num">${num}</span>`;
+    return `<li><div class="rec">
+        <span class="rec-ic" title="${esc(kind?.one || "Record")}">${icon(kind?.icon || "permit")}</span>
+        <div>${link}
+          <span class="kind">${esc(kind?.one || "Record")}${type ? ": " + esc(type) : ""}</span>
+          ${when ? `<span class="meta">${when.label} ${fmt(when.iso, true)}</span>` : ""}</div>
+        <span class="state">${esc(rec.CaseStatus || "")}</span>
+      </div></li>`;
+  }).join("");
+}
+
+function latest(rec) {
+  // Newest date on the record; an expiration date only counts if there's nothing else.
+  let best = null;
+  for (const [k, label] of DATES) {
+    if (!rec[k] || (k === "ExpireDate" && best)) continue;
+    const t = Date.parse(rec[k]);
+    if (!isNaN(t) && (!best || t > best.t)) best = { t, iso: rec[k], label };
+  }
+  return best;
+}
+// The checker stores changes as text lines like:
+//   NEW: Permit | BLDC-2026-001234 | Commercial Alteration [Issued]
+//   CHANGED: Permit | BLDC-2026-001234 | Commercial Alteration [Issued]
+//       CaseStatus: 'In Review' -> 'Issued'
+//   NO LONGER LISTED: Inspection | INSP-014998-2025 | Building Final [Passed]
+// This turns them into short sentences.
+const FIELD_NAMES = { CaseStatus: "Status", CaseType: "Type", CaseWorkclass: "Work class", Description: "Description" };
+function readableChanges(summary) {
+  const out = []; let cur = null;
+  for (const line of String(summary || "").split("\n")) {
+    const head = line.match(/^(NEW|CHANGED|NO LONGER LISTED): (.*)$/);
+    if (head) {
+      const [kind, rest] = [head[1], head[2]];
+      const status = (rest.match(/\[([^\]]*)\]\s*$/) || [])[1] || "";
+      const parts = rest.replace(/\s*\[[^\]]*\]\s*$/, "").split(" | ");
+      const what = (parts[0] || "Record").replace(/^Module \d+$/, "Record");
+      const num = `<strong>${esc(parts[1] || "")}</strong>`;
+      const type = parts.slice(2).join(", ");
+      if (kind === "NEW") out.push(`New ${esc(what.toLowerCase())} ${num}${type ? ", " + esc(type) : ""}${status ? " (" + esc(status) + ")" : ""}`);
+      else if (kind === "NO LONGER LISTED") out.push(`${esc(what)} ${num} no longer listed`);
+      else { cur = { num, what, fields: [] }; out.push(cur); }
+      continue;
+    }
+    const f = cur && line.match(/^\s+([^:]+): (.*) -> (.*)$/);
+    if (f) cur.fields.push([f[1], clean(f[2]), clean(f[3])]);
+  }
+  return out.map(o => typeof o === "string" ? o : describeChange(o));
+}
+function describeChange({ num, what, fields }) {
+  if (!fields.length) return `${esc(what)} ${num} updated`;
+  return fields.slice(0, 3).map(([k, a, b]) => {
+    const name = FIELD_NAMES[k] || k.split(".").pop().replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/^./, c => c.toUpperCase());
+    const from = a ? ` from ${esc(a)}` : "";
+    return b ? `${esc(name)} of ${num} changed${from} to ${esc(b)}` : `${esc(name)} of ${num} cleared`;
+  }).join("<br>");
+}
+function clean(v) {
+  v = v.trim();
+  if (v === "None" || v === "''") return "";
+  v = v.replace(/^'(.*)'$/, "$1");
+  if (/^\d{4}-\d\d-\d\dT/.test(v)) return fmt(v, true);
+  return v;
+}
+function showEmpty(text) { $("rv-empty").textContent = text; $("rv-empty").classList.remove("hidden"); }
+
 // ---------------------------------------------------------------- helpers
 function msg(text, isErr) { const m = $("app-msg"); m.textContent = text; m.className = isErr ? "err" : "muted"; }
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
-function fmt(iso) { return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
+function fmt(iso, withYear) {
+  const d = new Date(iso);
+  const opts = { month: "short", day: "numeric" };
+  if (withYear && d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
+  return d.toLocaleDateString(undefined, opts);
+}
 </script>
 </body>
 </html>
