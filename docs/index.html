@@ -375,7 +375,7 @@ function initMap() {
 let drawing = false, drawPts = [], drawShape = null, areaHits = [];
 function toolsIdle() {
   $("map-tools").innerHTML = `<button class="btn-outline" id="d-start">Select an area</button>
-    <span class="muted">Tap a building to add one address, or outline an area to add many.</span>`;
+    <span class="muted">Tap a building to add one address, or outline an area to add multiple.</span>`;
   $("d-start").onclick = startDraw;
 }
 function startDraw() {
