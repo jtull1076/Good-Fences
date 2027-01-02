@@ -10,7 +10,6 @@ emails each subscriber about the addresses they watch that changed.
     python watch.py --monthly       # daily check + monthly summary emails
     python watch.py --dump "123 W EXAMPLE ST"   # print raw portal results for one address
     python watch.py --dry-run       # check and print, but don't save or email
-    python watch.py --test-email you@example.com   # send a sample update email
 
 Environment (GitHub Actions secrets):
     SUPABASE_URL, SUPABASE_SERVICE_KEY
@@ -265,7 +264,7 @@ def sb(method, path, **kw):
 def load_watchlist():
     return sb("GET", "watched_addresses", params={
         "select": "id,address,last_records,last_changed_at,"
-                  "subscriptions(profiles(email,monthly_digest))",
+                  "subscriptions(profiles(email,monthly_digest)),change_log(changed_at,summary)",
         "order": "id",
     })
 
@@ -444,32 +443,119 @@ def sample_alert(now):
     ]
 
 
-def send_monthly(rows, now, dry_run):
+def summary_line(summary):
+    """First line of a change_log entry -> (kind, plain text).
+    'CHANGED: Permit | BLDC-2026-001234 | Commercial Alteration [Issued]'"""
+    first = (summary or "").splitlines()[0] if summary else ""
+    kind, _, rest = first.partition(": ")
+    kind = {"NEW": "new", "CHANGED": "changed", "REMOVED": "removed"}.get(kind.strip().upper())
+    if not kind:
+        return None, first
+    parts = [x.strip() for x in rest.split("|")]
+    line = " ".join(x for x in parts if x)
+    return kind, re.sub(r"\s*\[([^\]]+)\]$", r" (\1)", line)
+
+
+def build_summary_email(my_rows, now):
+    """my_rows: watched_addresses rows (with change_log) -> (subject, text, html)"""
     since = now - timedelta(days=31)
+    month = (now - timedelta(days=1)).astimezone().strftime("%B")
+    changed_rows, quiet_rows = [], []
+    for row in my_rows:
+        logs = [c for c in (row.get("change_log") or [])
+                if datetime.fromisoformat(c["changed_at"]) >= since]
+        logs.sort(key=lambda c: c["changed_at"], reverse=True)
+        (changed_rows if logs else quiet_rows).append((row, logs))
+    n_changed = len(changed_rows)
+    subject = (f"Fayetteville Property Updates: {month} summary, "
+               + (f"changes at {n_changed} address" + ("" if n_changed == 1 else "es") if n_changed else "no changes"))
+    intro = (f"{n_changed} of your {len(my_rows)} addresses had changes in {month}." if n_changed
+             else f"No changes in {month} at any of your {len(my_rows)} addresses.")
+    text = intro + "\n"
+
+    def when(iso):
+        d = datetime.fromisoformat(iso).astimezone()
+        return f"{d:%b} {d.day}"
+
+    td = 'style="padding:8px 12px;border-top:1px solid #E6EAEF;font-size:14px;line-height:20px;vertical-align:top"'
+    rows_html = []
+    for row, logs in changed_rows + quiet_rows:
+        n_rec = len(row.get("last_records") or [])
+        if logs:
+            status = email_tag("changed")
+            last = when(logs[0]["changed_at"])
+            details = []
+            for c in logs[:5]:
+                kind, line = summary_line(c.get("summary"))
+                details.append(f'{email_tag(kind) + " " if kind else ""}{html.escape(line)}'
+                               f' <span style="color:#59636E">{when(c["changed_at"])}</span>')
+            if len(logs) > 5:
+                details.append(f'<span style="color:#59636E">and {len(logs) - 5} more</span>')
+            text += f"\n{row['address']}: {len(logs)} change(s), latest {last}\n"
+            text += "".join(f"- {when(c['changed_at'])}: {summary_line(c.get('summary'))[1]}\n" for c in logs[:5])
+            extra = ('<tr><td colspan="4" style="padding:0 12px 10px;font-size:13px;line-height:20px;color:#1F2328">'
+                     + "<br>".join(details) + "</td></tr>")
+        else:
+            status = ('<span style="display:inline-block;font-size:12px;line-height:16px;padding:1px 7px;'
+                      'border-radius:10px;background:#EFF2F5;color:#59636E;white-space:nowrap">No change</span>')
+            last = when(row["last_changed_at"]) if row.get("last_changed_at") else "None"
+            text += f"\n{row['address']}: no changes ({n_rec} records on file)\n"
+            extra = ""
+        rows_html.append(
+            f'<tr><td {td}><strong>{html.escape(row["address"])}</strong></td><td {td}>{status}</td>'
+            f'<td {td} align="right">{n_rec}</td><td {td} style="padding:8px 12px;border-top:1px solid #E6EAEF;'
+            f'font-size:14px;line-height:20px;white-space:nowrap">{last}</td></tr>{extra}')
+    th = 'style="padding:6px 12px;font-size:12px;font-weight:600;color:#59636E;text-align:left;background:#F6F8FA"'
+    table = (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+             f'style="border:1px solid #D1D9E0;border-radius:6px;border-collapse:separate;background:#FFFFFF;margin:0 0 12px">'
+             f'<tr><td {th}>Address</td><td {th}>Status</td><td {th} align="right">Records</td><td {th}>Last change</td></tr>'
+             + "".join(rows_html) + "</table>")
+    text += "\nYou got a separate email for each change when it happened."
+    manage = (f'<a href="{html.escape(SITE_URL)}" style="color:#0B5CAD">Open your dashboard</a> &nbsp;|&nbsp; ' if SITE_URL else "")
+    html_body = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only"><title>{html.escape(subject)}</title></head>
+<body style="margin:0;padding:0;background:#F6F8FA">
+<div style="display:none;max-height:0;overflow:hidden">{html.escape(intro)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F8FA">
+<tr><td align="center" style="padding:20px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;font-family:{EMAIL_FONT};color:#1F2328">
+<tr><td style="padding:0 0 12px;font-size:15px;font-weight:600">Fayetteville Property Updates
+ <span style="float:right;font-weight:400;font-size:13px;color:#59636E">{month} summary</span></td></tr>
+<tr><td style="padding:0 0 10px;font-size:13px;color:#59636E">{html.escape(intro)}</td></tr>
+<tr><td>{table}</td></tr>
+<tr><td style="padding:4px 0 0;font-size:12px;line-height:18px;color:#59636E">
+ {manage}<a href="{BASE_URL}#/home" style="color:#0B5CAD">Civic Access portal</a><br>
+ You got a separate email for each change when it happened. Not affiliated with the City of Fayetteville.
+ Turn off this monthly email on your dashboard.
+</td></tr>
+</table></td></tr></table></body></html>"""
+    return subject, text, html_body
+
+
+def sample_summary(now):
+    """Made-up addresses for previews and test emails."""
+    ago = lambda d: (now - timedelta(days=d)).isoformat()
+    return [
+        {"address": "113 W MOUNTAIN ST", "last_records": [{}] * 216, "last_changed_at": ago(2), "change_log": [
+            {"changed_at": ago(2), "summary": "CHANGED: Permit | BLDC-2026-001234 | Commercial Alteration [Issued]\n    CaseStatus: 'In Review' -> 'Issued'"},
+            {"changed_at": ago(9), "summary": "NEW: Inspection | INSP-038932-2026 | Building Final [Scheduled]"}]},
+        {"address": "2510 N COLLEGE AVE", "last_records": [{}] * 8, "last_changed_at": ago(17), "change_log": [
+            {"changed_at": ago(17), "summary": "NEW: Code case | CVZD-2026-000412 | Zoning/Development [Open]"}]},
+        {"address": "431 N WILLOW AVE", "last_records": [{}] * 3, "last_changed_at": ago(140), "change_log": []},
+        {"address": "15 S BLOCK AVE", "last_records": [{}] * 66, "last_changed_at": None, "change_log": []},
+    ]
+
+
+def send_monthly(rows, now, dry_run):
     per_person = defaultdict(list)       # email -> [row]
     for row in rows:
         for p in subscribers(row):
             if p.get("monthly_digest", True):
                 per_person[p["email"]].append(row)
-
     for email, my_rows in per_person.items():
-        lines, any_change = [], False
-        for row in my_rows:
-            changed = row.get("last_changed_at")
-            if changed and datetime.fromisoformat(changed) >= since:
-                any_change = True
-                when = datetime.fromisoformat(changed).astimezone().strftime("%b %d")
-                lines.append(f"- {row['address']}: changed (latest {when})")
-            else:
-                n = len(row.get("last_records") or [])
-                lines.append(f"- {row['address']}: no changes ({n} record(s) on file)")
-        month = (now - timedelta(days=1)).astimezone().strftime("%B")
-        subject = (f"Fayetteville Property Updates: {month} summary, "
-                   + ("changes this month" if any_change else "no changes"))
-        body = (f"Monthly summary for the {len(my_rows)} address(es) you follow:\n\n"
-                + "\n".join(lines)
-                + "\n\nYou got a separate email for each change when it happened.")
-        send_email(email, subject, body, dry_run)
+        subject, text, html_body = build_summary_email(my_rows, now)
+        send_email(email, subject, text, dry_run, html_body=html_body)
 
 
 def main():
@@ -479,7 +565,21 @@ def main():
     ap.add_argument("--dump", metavar="ADDRESS")
     ap.add_argument("--test-email", metavar="EMAIL", help="send a sample update email with made-up changes")
     ap.add_argument("--preview-email", metavar="FILE", help="write the sample update email's HTML to a file")
+    ap.add_argument("--test-summary", metavar="EMAIL", help="send a sample monthly summary with made-up addresses")
+    ap.add_argument("--preview-summary", metavar="FILE", help="write the sample monthly summary's HTML to a file")
     args = ap.parse_args()
+
+    if args.test_summary or args.preview_summary:
+        now = datetime.now(timezone.utc)
+        subject, text, html_body = build_summary_email(sample_summary(now), now)
+        if args.preview_summary:
+            open(args.preview_summary, "w").write(html_body)
+            print(f"Wrote {args.preview_summary}\nSubject: {subject}\n\n{text}")
+        if args.test_summary:
+            send_email(args.test_summary, "[Sample] " + subject, "This is a sample with made-up addresses.\n\n" + text,
+                       html_body=html_body)
+            print(f"Sent sample to {args.test_summary}" if SMTP_HOST else "SMTP not configured; printed instead.")
+        return
 
     if args.test_email or args.preview_email:
         subject, text, html_body = build_alert_email(sample_alert(datetime.now(timezone.utc)),
