@@ -448,8 +448,8 @@ async function finishDraw() {
   if (tooMany) note = "That area is too big. Draw a smaller one.";
   $("map-tools").innerHTML = over
     ? `<div class="area-limit"><strong>That area has ${fresh.length} new addresses, and you have room for ${room}.</strong>
-        Each person can watch up to ${LIMIT} addresses. Every address is a separate search on the city's permit portal each morning,
-        and we keep that load small so we don't strain a public service. Staying light is also what lets us keep running the watcher.
+        Each person can watch up to ${LIMIT} addresses. Every address is a separate search on the city's permit portal each morning.
+        Keeping that number small avoids straining a public service, and it's what keeps this watcher running.
         Draw a smaller area, or remove some addresses first.</div>
        <button class="btn-text" id="d-clear">Clear</button>`
     : `<span class="muted">${esc(note)}</span>
