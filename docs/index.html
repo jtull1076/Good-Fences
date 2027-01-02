@@ -118,8 +118,9 @@
   .addr:hover { text-decoration: underline; }
   .row-actions { display: flex; gap: 10px; justify-content: flex-end; }
   .empty-cell { padding: 14px 12px; color: var(--muted); }
-  /* phones: table rows become compact stacked rows */
-  @media (max-width: 699px) {
+  /* narrow list pane (phones, or the records view beside the map): rows stack */
+  #list-pane { container-type: inline-size; }
+  @container (max-width: 640px) {
     .wtable thead { display: none; }
     .wtable tr { display: grid; grid-template-columns: 1fr auto; padding: 8px 12px; border-bottom: 1px solid var(--border-soft); }
     .wtable tr:last-child { border-bottom: 0; }
@@ -156,10 +157,11 @@
   .records-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
   .rtable td .kind { color: var(--muted); }
   .rtable a.num { font-weight: 600; }
-  .rtable td.c-num, .rtable td.c-date { white-space: nowrap; }
+  .rtable td.c-num, .nowrap { white-space: nowrap; }
   .rtable a.num, ul.changes strong { font-variant-numeric: normal; }
   .rec-ic { display: none; }
-  @media (max-width: 699px) {
+  .rtable .tag { white-space: normal; }
+  @container (max-width: 640px) {
     .rtable thead { display: none; }
     .rtable tr { display: grid; grid-template-columns: 1fr auto; padding: 8px 12px; border-bottom: 1px solid var(--border-soft); }
     .rtable tr:last-child { border-bottom: 0; }
@@ -692,7 +694,7 @@ function drawRecords() {
         <td class="c-num">${link}</td>
         <td class="c-type"><span class="kind">${esc(kind?.one || "Record")}</span>${type ? ": " + esc(type) : ""}</td>
         <td class="c-status">${rec.CaseStatus ? `<span class="tag ${statusClass(rec.CaseStatus)}">${esc(rec.CaseStatus)}</span>` : ""}</td>
-        <td class="c-date">${when ? `${when.label} ${fmt(when.iso, true)}` : ""}</td>
+        <td class="c-date">${when ? `${when.label} <span class="nowrap">${fmt(when.iso, true)}</span>` : ""}</td>
       </tr>`;
   }).join("");
 }
