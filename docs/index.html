@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fayetteville Property Updates</title>
 <meta name="description" content="Email updates when permits, inspections or code cases change at Fayetteville properties you watch.">
-<meta name="theme-color" content="#FFFFFF">
-<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151B23" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Property Updates">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='2' fill='%23003629'/%3E%3Cpath d='M8 24V13l8-6 8 6v11h-6v-6h-4v6z' fill='%23F2F4F3'/%3E%3C/svg%3E">
@@ -18,7 +19,24 @@
     --border: #D1D9E0; --border-soft: #E6EAEF; --accent: #0B5CAD; --accent-bg: #EAF2FB;
     --ok: #1A7F37; --ok-bg: #DAFBE1; --warn: #9A6700; --warn-bg: #FFF8C5;
     --bad: #CF222E; --bad-bg: #FFEBE9; --note: #8250DF; --note-bg: #FBEFFF;
-    --neutral-bg: #EFF2F5;
+    --neutral-bg: #EFF2F5; --on-accent: #FFFFFF;
+  }
+  /* Dark mode follows the phone or computer setting. */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --text: #E6EDF3; --muted: #9198A1; --bg: #0D1117; --panel: #151B23;
+      --border: #3D444D; --border-soft: #2A3038; --accent: #4493F8; --accent-bg: #15263D;
+      --ok: #3FB950; --ok-bg: #12261A; --warn: #D29922; --warn-bg: #2B2111;
+      --bad: #F85149; --bad-bg: #2D1416; --note: #AB7DF8; --note-bg: #241A36;
+      --neutral-bg: #212830; --on-accent: #0D1117;
+    }
+    /* darken the street map to match */
+    .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); }
+    .leaflet-container { background: #1B222B; }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--text); }
+    .leaflet-bar a { background: var(--panel); color: var(--text); border-color: var(--border); }
+    .leaflet-control-attribution { background: rgba(21,27,35,.8) !important; color: var(--muted); }
+    .leaflet-control-attribution a { color: var(--accent); }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
@@ -40,7 +58,8 @@
   /* controls */
   button { font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
            border-radius: 6px; white-space: nowrap; }
-  .btn-primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); padding: 7px 12px; font-weight: 600; }
+  .btn-primary { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 7px 12px; font-weight: 600; }
+  .btn-primary.small { padding: 3px 10px; }
   .btn-outline { background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 3px 8px; }
   .btn-outline:hover { background: var(--bg); }
   .btn-text { background: none; border: 0; color: var(--accent); padding: 2px 0; }
@@ -74,7 +93,7 @@
   .segmented button[aria-pressed="true"] { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
   #app-msg { margin: 6px 0 0; min-height: 18px; }
   .workspace { max-width: 1400px; margin: 0 auto; padding: 4px 16px 24px; }
-  #map { height: calc(100dvh - 190px); min-height: 320px; border: 1px solid var(--border); border-radius: 6px; z-index: 0; }
+  #map { height: calc(100dvh - 240px); min-height: 320px; border: 1px solid var(--border); border-radius: 6px; z-index: 0; }
   body[data-pane="list"] #map-pane { display: none; }
   body[data-pane="map"] #list-pane { display: none; }
   @media (min-width: 1000px) {
@@ -82,7 +101,7 @@
     .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
     body[data-pane] #map-pane, body[data-pane] #list-pane { display: block; }
     #map-pane { position: sticky; top: 12px; }
-    #map { height: calc(100vh - 140px); }
+    #map { height: calc(100vh - 180px); }
   }
 
   /* panels + tables */
@@ -154,7 +173,13 @@
   .leaflet-container { font: inherit; }
   .leaflet-popup-content { margin: 10px 12px; }
   .leaflet-popup-content .addr { color: var(--text); cursor: default; }
-  .leaflet-popup-content button { margin-top: 8px; background: var(--accent); color: #fff; border: 1px solid var(--accent); padding: 5px 10px; }
+  .leaflet-popup-content button { margin-top: 8px; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 5px 10px; }
+  /* area tool */
+  .map-tools { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-bottom: 8px; min-height: 28px; }
+  .map-tools .muted, .map-tools .area-limit { flex: 1 1 100%; }
+  .area-limit { color: var(--text); line-height: 1.45; }
+  .area-limit strong { display: block; margin-bottom: 2px; }
+  @media (min-width: 700px) { .map-tools .muted { flex: 0 1 auto; } }
 </style>
 </head>
 <body>
@@ -244,6 +269,7 @@
     </div>
   </section>
   <section id="map-pane">
+    <div id="map-tools" class="map-tools"></div>
     <div id="map" aria-label="Map of Fayetteville. Tap a building to pick its address."></div>
   </section>
 </div>
@@ -263,6 +289,7 @@ const sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 const icon = name => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
+const LIMIT = 25;    // addresses per person (the database enforces this too)
 let map, watchedLayer, pickMarker;
 let myRows = [];
 
@@ -336,7 +363,107 @@ function initMap() {
     maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"
   }).addTo(map);
   watchedLayer = L.layerGroup().addTo(map);
-  map.on("click", e => pickNear(e.latlng));
+  map.on("click", e => drawing ? addPoint(e.latlng) : pickNear(e.latlng));
+  toolsIdle();
+}
+
+// ---------------------------------------------------------------- draw an area
+// Tap corners on the map; every city address inside the shape can be watched at once.
+// It's a snapshot: addresses created later aren't added automatically.
+let drawing = false, drawPts = [], drawShape = null, areaHits = [];
+function toolsIdle() {
+  $("map-tools").innerHTML = `<button class="btn-outline" id="d-start">Select an area</button>
+    <span class="muted">Tap a building to add one address, or outline an area to add many.</span>`;
+  $("d-start").onclick = startDraw;
+}
+function startDraw() {
+  clearArea(); drawing = true; drawPts = [];
+  if (pickMarker) { map.removeLayer(pickMarker); pickMarker = null; }
+  map.getContainer().style.cursor = "crosshair";
+  drawTools();
+}
+function drawTools() {
+  $("map-tools").innerHTML = `<span class="muted">Tap the corners of the area (${drawPts.length} so far).</span>
+    <button class="btn-primary small" id="d-finish" ${drawPts.length < 3 ? "disabled" : ""}>Find addresses</button>
+    <button class="btn-text" id="d-undo" ${drawPts.length ? "" : "disabled"}>Undo</button>
+    <button class="btn-text" id="d-cancel">Cancel</button>`;
+  $("d-finish").onclick = finishDraw;
+  $("d-undo").onclick = () => { drawPts.pop(); redrawShape(); drawTools(); };
+  $("d-cancel").onclick = () => { clearArea(); toolsIdle(); };
+}
+function addPoint(latlng) { drawPts.push(latlng); redrawShape(); drawTools(); }
+function redrawShape() {
+  if (drawShape) map.removeLayer(drawShape);
+  const style = { color: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(), weight: 2, fillOpacity: .12 };
+  drawShape = drawPts.length >= 3 ? L.polygon(drawPts, style).addTo(map)
+            : drawPts.length ? L.polyline(drawPts, style).addTo(map) : null;
+}
+function clearArea() {
+  drawing = false; drawPts = []; areaHits = [];
+  if (drawShape) { map.removeLayer(drawShape); drawShape = null; }
+  map.getContainer().style.cursor = "";
+}
+async function finishDraw() {
+  drawing = false; map.getContainer().style.cursor = "";
+  $("map-tools").innerHTML = `<span class="muted">Finding addresses in the area…</span>`;
+  const ring = drawPts.map(p => [+p.lng.toFixed(6), +p.lat.toFixed(6)]);
+  // ArcGIS reads counter-clockwise rings as holes, so make the outline clockwise.
+  let area2 = 0;
+  for (let i = 0; i < ring.length; i++) { const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % ring.length]; area2 += x1 * y2 - x2 * y1; }
+  if (area2 > 0) ring.reverse();
+  ring.push(ring[0]);
+  let hits, tooMany = false, units = 0;
+  try {
+    const url = LAYER + "?" + new URLSearchParams({
+      geometry: JSON.stringify({ rings: [ring], spatialReference: { wkid: 4326 } }),
+      geometryType: "esriGeometryPolygon", inSR: "4326", spatialRel: "esriSpatialRelIntersects",
+      outFields: "FULLADD,UNIT_NUM", returnGeometry: "true", outSR: "4326", f: "json", resultRecordCount: "1000"
+    });
+    const j = await (await fetch(url)).json();
+    if (j.error) throw new Error("City address map unavailable.");
+    tooMany = !!j.exceededTransferLimit;
+    // Apartments and suites come back once per unit. Fold them into the building's
+    // address; a search for the building also finds records filed under its units.
+    hits = (j.features || []).map(f => {
+      let address = (f.attributes.FULLADD || "").toUpperCase().trim();
+      const unit = (f.attributes.UNIT_NUM || "").toUpperCase().trim();
+      if (unit && address.endsWith(" " + unit)) { address = address.slice(0, -unit.length - 1); units++; }
+      return { address, lat: f.geometry?.y, lng: f.geometry?.x };
+    }).filter(a => a.address);
+  } catch (err) {
+    $("map-tools").innerHTML = `<span class="err">${esc(err.message || "Couldn't search that area.")}</span><button class="btn-text" id="d-again">Try again</button>`;
+    $("d-again").onclick = () => { clearArea(); toolsIdle(); };
+    return;
+  }
+  const seen = new Set(), watched = new Set(myRows.map(r => r.address));
+  areaHits = hits.filter(a => !seen.has(a.address) && seen.add(a.address));
+  const fresh = areaHits.filter(a => !watched.has(a.address));
+  const room = Math.max(0, LIMIT - myRows.length);
+  const over = !tooMany && fresh.length > room;
+  const toAdd = over ? [] : fresh;
+  let note = `${areaHits.length} address${areaHits.length === 1 ? "" : "es"} in this area`;
+  if (units) note += ` (apartments and suites counted under their building)`;
+  if (areaHits.length !== fresh.length) note += `, ${areaHits.length - fresh.length} already watched`;
+  note += ".";
+  if (tooMany) note = "That area is too big. Draw a smaller one.";
+  $("map-tools").innerHTML = over
+    ? `<div class="area-limit"><strong>That area has ${fresh.length} new addresses, and you have room for ${room}.</strong>
+        Each person can watch up to ${LIMIT} addresses. Every address is a separate search on the city's permit portal each morning,
+        and we keep that load small so we don't strain a public service. Staying light is also what lets us keep running the watcher.
+        Draw a smaller area, or remove some addresses first.</div>
+       <button class="btn-text" id="d-clear">Clear</button>`
+    : `<span class="muted">${esc(note)}</span>
+    ${!tooMany && toAdd.length ? `<button class="btn-primary small" id="d-add">Watch ${toAdd.length}</button>` : ""}
+    <button class="btn-text" id="d-clear">${toAdd.length && !tooMany ? "Cancel" : "Clear"}</button>`;
+  $("d-clear").onclick = () => { clearArea(); toolsIdle(); };
+  if ($("d-add")) $("d-add").onclick = async () => {
+    $("d-add").disabled = true; $("d-add").textContent = "Adding…";
+    const { data, error } = await sb.rpc("watch_addresses", { p_items: toAdd });
+    if (error) { msg(error.message, true); $("d-add").disabled = false; $("d-add").textContent = `Watch ${toAdd.length}`; return; }
+    clearArea(); toolsIdle();
+    msg(`Added ${data} address${data === 1 ? "" : "es"}. First check runs tomorrow morning.`);
+    loadMine();
+  };
 }
 
 async function queryLayer(params) {
@@ -451,7 +578,7 @@ async function loadMine() {
   $("empty").classList.toggle("hidden", data.length > 0);
   const weekAgo = Date.now() - 7 * 864e5;
 
-  $("count").textContent = data.length ? `${data.length} of 25` : "";
+  $("count").textContent = data.length ? `${data.length} of ${LIMIT}` : "";
   for (const r of data) {
     const tr = document.createElement("tr");
     const recent = r.last_changed_at && new Date(r.last_changed_at) > weekAgo;
